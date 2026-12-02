@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOG_PATH = ROOT / "logs" / "auto_commit_watch.log"
 POLL_SECONDS = 5
 QUIET_SECONDS = 30
+PUSH_RETRY_SECONDS = 300
 SOURCE_SUFFIXES = {
     ".bat",
     ".c",
@@ -144,31 +145,34 @@ def push_pending_commits() -> bool:
     return result.returncode == 0
 
 
-def commit_and_push(paths: list[str]) -> None:
+def commit_and_push(paths: list[str]) -> bool:
     run_git("add", "--", *paths)
     staged = staged_paths()
     if not staged:
-        return
+        return False
     unsafe = [path for path in staged if not is_source_path(path)]
     if unsafe:
         log("Skipped commit because non-source files are staged: " + ", ".join(unsafe))
-        return
+        return False
     checked = run_git("diff", "--cached", "--check", check=False)
     if checked.returncode:
         log("Skipped commit because `git diff --cached --check` found whitespace errors: " +
             checked.stdout.decode("utf-8", errors="replace").strip())
-        return
+        return False
     message = f"Auto-commit source update ({len(staged)} files)"
     result = run_git("commit", "-m", message, check=False)
     log(result.stdout.decode("utf-8", errors="replace").strip())
     if result.returncode == 0:
         push_pending_commits()
+        return True
+    return False
 
 
 def main() -> None:
     log(f"Watcher started for {ROOT}")
     previous_signature: tuple[str, ...] = ()
     stable_since: float | None = None
+    last_push_attempt = 0.0
     while True:
         try:
             paths = changed_source_paths()
@@ -180,14 +184,18 @@ def main() -> None:
                 # Leave unrelated staged files untouched and out of the automatic commit.
                 existing = staged_paths()
                 if all(is_source_path(path) for path in existing):
-                    commit_and_push(paths)
+                    if commit_and_push(paths):
+                        last_push_attempt = time.monotonic()
                 else:
                     log("Paused auto-commit because unrelated files are already staged")
                 previous_signature = ()
                 stable_since = None
             elif not paths:
                 # Retry a previously committed but not yet pushed update when credentials return.
-                push_pending_commits()
+                now = time.monotonic()
+                if now - last_push_attempt >= PUSH_RETRY_SECONDS:
+                    push_pending_commits()
+                    last_push_attempt = now
             time.sleep(POLL_SECONDS)
         except Exception as exc:  # Keep the scheduled watcher alive after transient network errors.
             log(f"Watcher error: {type(exc).__name__}: {exc}")
