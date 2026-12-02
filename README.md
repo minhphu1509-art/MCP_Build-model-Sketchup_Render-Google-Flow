@@ -1,6 +1,6 @@
 # PhuDong AI — SketchUp + Google Flow MCP
 
-**Nhà phát triển:** PhuDong AI · [phudongai@gmail.com](mailto:phudongai@gmail.com)
+**Nhà phát triển:** PhuDong AI · [minhphu1509@gmail.com](mailto:minhphu1509@gmail.com)
 **Mã nguồn:** [MCP_Build-model-Sketchup_Render-Google-Flow](https://github.com/minhphu1509-art/MCP_Build-model-Sketchup_Render-Google-Flow)
 
 MCP dành cho quy trình dựng và trình bày kiến trúc: SketchUp cung cấp mô hình/góc nhìn, Google Flow tạo ảnh phối cảnh và tạo video từ ảnh đã render. Máy chủ MCP chạy cục bộ trên Windows theo giao thức `stdio`, có thể được cấu hình trong Codex, Google Antigravity, Claude Code hoặc Cursor.
