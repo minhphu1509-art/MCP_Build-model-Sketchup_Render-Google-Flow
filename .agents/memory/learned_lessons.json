@@ -1,0 +1,123 @@
+[
+  {
+    "error_key": "policy_filter_trigger",
+    "skill_id": "arch-render-prompt-pro",
+    "root_cause": "Prompt chứa từ khóa mệnh lệnh tiêu cực mạnh (policy, strictly, never, erase, remove watermarks, copyright) khiến bộ lọc Google Flow/Gemini chặn.",
+    "atomic_rule": "Sử dụng văn phong mô tả nhiếp ảnh kiến trúc tích cực; tránh các từ khóa dễ bị bộ lọc Google Flow/Gemini chặn (policy, strictly, never, erase, remove watermarks, copyright).",
+    "prompt_patch": "Full-bleed edge-to-edge architectural photography with clean unobstructed framing.",
+    "source_context": "Google Flow policy block during multiview render test",
+    "hit_count": 1,
+    "created_at": "2026-12-02 11:10:00",
+    "last_seen": "2026-12-02 11:10:00"
+  },
+  {
+    "error_key": "geometry_hallucination",
+    "skill_id": "synchronized-multiview-arch-render",
+    "root_cause": "AI tự ý sáng tạo thêm chi tiết kiến trúc (đổi cửa chữ nhật thành cửa vòm, thêm ban công nhô, đổi hệ mái sắt sang lam thẳng) khác với ảnh nguồn.",
+    "atomic_rule": "Khóa 100% đường nét hình khối, kiểu cửa (chữ nhật/vòm), vị trí ban công và hệ mái của Image 1; không tự ý sáng tạo thêm chi tiết kiến trúc ngoài ảnh gốc.",
+    "prompt_patch": "Preserve 100% of the exact architectural geometry, rectangular/arched window shapes, balcony positions, and rooftop canopy of Image 1 without inventing or adding new architectural elements.",
+    "source_context": "PhuDong MCP Render 1:1 Flow multiview QA",
+    "hit_count": 3,
+    "created_at": "2026-12-02 11:10:00",
+    "last_seen": "2026-12-02 11:24:46"
+  },
+  {
+    "error_key": "camera_angle_drift",
+    "skill_id": "synchronized-multiview-arch-render",
+    "root_cause": "Các góc đồng bộ 2..N bị kéo về góc chụp của Image 2 (Master Hero) thay vì giữ đúng góc chụp của từng ảnh gốc Image 1.",
+    "atomic_rule": "Đặt lệnh CAMERA & GEOMETRY PRIORITY (Image 1) lên đầu prompt và dọn sạch chip/text cũ trước mỗi lượt upload; không sao chép góc chụp của Image 2.",
+    "prompt_patch": "Use Image 1 as the exact camera and perspective blueprint; keep Image 1 framing and vanishing points while transferring only materials, lighting, and context from Image 2.",
+    "source_context": "PhuDong MCP Render 1:1 Flow multiview QA",
+    "hit_count": 1,
+    "created_at": "2026-12-02 11:10:00",
+    "last_seen": "2026-12-02 11:10:00"
+  },
+  {
+    "error_key": "urban_setback_violation",
+    "skill_id": "arch-render-prompt-pro",
+    "root_cause": "Đường giao thông bị bó vỉa cắt ngang thành đường cụt vô lý ở góc flycam công trình 2 mặt tiền.",
+    "atomic_rule": "Tuân thủ lộ giới vỉa hè và quy hoạch đô thị; khi prompt chỉ định công trình 2 mặt tiền, bố trí công trình tại góc ngã 3 hoặc ngã tư đường liên thông với vỉa hè liên tục.",
+    "prompt_patch": "Maintain continuous urban street grid and stone-paved sidewalks along both intersecting roads at a proper T-junction or 4-way intersection with consistent building setbacks.",
+    "source_context": "Flycam 2-frontage corner render QA",
+    "hit_count": 6,
+    "created_at": "2026-12-02 11:10:00",
+    "last_seen": "2026-12-02 13:28:06"
+  },
+  {
+    "error_key": "flow_early_snapshot_and_cooldown",
+    "skill_id": "sketchup-flow-multiview-render",
+    "root_cause": "Tải nhầm ảnh thô vừa upload ở 0.0s sau Start generation và gửi quá nhanh giữa các góc làm chồng chéo phiên.",
+    "atomic_rule": "Snapshot trước upload, sau upload và sau bấm Start generation 6 giây; gửi tuần tự từng góc với thời gian chờ 30 giây sau khi hoàn tất mỗi ảnh.",
+    "prompt_patch": "",
+    "source_context": "PhuDong MCP Render Flow CDP test",
+    "hit_count": 1,
+    "created_at": "2026-12-02 11:10:00",
+    "last_seen": "2026-12-02 11:10:00"
+  },
+  {
+    "error_key": "raw_sketchup_passthrough",
+    "skill_id": "sketchup-flow-multiview-render",
+    "root_cause": "Ảnh tải về còn nguyên nét SketchUp do tải nhầm ảnh ingredient hoặc chưa chuyển hóa vật liệu PBR.",
+    "atomic_rule": "Snapshot ảnh trước upload, sau upload và sau bấm Start generation 6 giây; loại bỏ toàn bộ nét dựng hình SketchUp và thay bằng vật liệu PBR chân thực.",
+    "prompt_patch": "Convert all 3D viewport linework and flat shading into authentic photorealistic PBR architectural materials with natural daylight and real urban streetscape.",
+    "source_context": "Chào Sếp Phú, qua đối chiếu trực tiếp hai hình ảnh được cung cấp (test_01_corner_34.jpg và phudong_v3_1x1_01_key.png), Ảnh 2 thực chất vẫn là ảnh thô SketchUp (viewport/linework + flat shading + nền xám mặc định của SketchUp) chứ chưa được chuyển hóa sang ảnh phối cảnh render AI",
+    "hit_count": 1,
+    "created_at": "2026-12-02 11:16:24",
+    "last_seen": "2026-12-02 11:16:24"
+  },
+  {
+    "error_key": "flow_missing_add_to_prompt_click",
+    "skill_id": "sketchup-flow-multiview-render",
+    "root_cause": "Chọn [role=option] trong drawer Google Flow nhưng thiếu bấm nút Add to prompt khiến prompt chạy dạng Text-to-Image (0 chip ảnh), làm AI tự sáng tạo hình khối và sai toàn bộ góc chụp.",
+    "atomic_rule": "Sau khi chọn asset trong [role=listbox] của Google Flow, bắt buộc chờ Uploading ẩn và bấm nút Add to prompt để xác nhận gắn chip ảnh vào thanh prompt.",
+    "prompt_patch": "",
+    "source_context": "PhuDong v3 1:1 Flow test root cause",
+    "hit_count": 1,
+    "created_at": "2026-12-02 11:21:54",
+    "last_seen": "2026-12-02 11:21:54"
+  },
+  {
+    "error_key": "flow_newest_first_grid_order",
+    "skill_id": "sketchup-flow-multiview-render",
+    "root_cause": "Trên Google Flow grid, ảnh mới sinh ra được chèn ở đầu lưới (index 0) trong khi wait_and_download_new_image chọn new_srcs[-1] nên tải nhầm ảnh reference ở cuối danh sách.",
+    "atomic_rule": "Trên flow.google.com phải lấy new_srcs[0] (đầu lưới newest-first) thay vì new_srcs[-1].",
+    "prompt_patch": "",
+    "source_context": "PhuDong v4 1:1 Flow test root cause",
+    "hit_count": 1,
+    "created_at": "2026-12-02 11:30:59",
+    "last_seen": "2026-12-02 11:30:59"
+  },
+  {
+    "error_key": "flow_sequential_single_file_upload",
+    "skill_id": "sketchup-flow-multiview-render",
+    "root_cause": "Truyền mảng 2 tệp cùng lúc vào set_files() trên Google Flow khiến Dual-Reference không gắn được ảnh gốc, làm Góc 2-4 chạy thành Text-to-Image không bám hình khối.",
+    "atomic_rule": "Khi gắn Dual-Reference (2 ảnh) trên Google Flow, bắt buộc tải và gắn tuần tự từng tệp một (1 file/lần) thay vì gọi set_files nhiều tệp cùng lúc.",
+    "prompt_patch": "",
+    "source_context": "PhuDong v5 3-view Flow test root cause",
+    "hit_count": 1,
+    "created_at": "2026-12-02 11:37:06",
+    "last_seen": "2026-12-02 11:37:06"
+  },
+  {
+    "error_key": "corner_attached_neighbor_coplanarity",
+    "skill_id": "synchronized-multiview-arch-render",
+    "root_cause": "Ở góc mặt đứng phụ của công trình lô góc 2 mặt tiền, AI tự tách dãy nhà lân cận thành hẻm ngang và xoay vuông góc thay vì áp sát tường biên đồng phẳng cùng quay ra tuyến đường tiền cảnh như Master Hero và Flycam.",
+    "atomic_rule": "Với công trình lô góc liền kề 2 mặt tiền, khóa dãy nhà hàng xóm áp sát tường biên đồng phẳng (không tạo khe hở/hẻm ngang), cùng hướng mặt tiền ra tuyến đường tiền cảnh trên một dải vỉa hè liên tục.",
+    "prompt_patch": "Attach the adjacent neighboring townhouses flush wall-to-wall coplanar with the main building's side party wall, facing the same foreground street along one continuous straight stone-paved sidewalk, with the intersecting T-junction street curving cleanly around the chamfered corner.",
+    "source_context": "Neoclassical 4-story corner townhouse 4-view Flow test — View 3 right facade context fix",
+    "hit_count": 1,
+    "created_at": "2026-12-02 12:34:30",
+    "last_seen": "2026-12-02 12:34:30"
+  },
+  {
+    "error_key": "flow_dual_ref_hero_angle_override",
+    "skill_id": "sketchup-flow-multiview-render",
+    "root_cause": "Trên Google Flow Web, khi gắn Dual-Reference (ảnh SketchUp thô + Master Hero đã render) cho 2 góc tầm mắt gần nhau, model bám chặt khung hình ảnh thật của Master Hero và giữ nguyên góc máy Master Hero thay vì xoay theo ảnh SketchUp gốc.",
+    "atomic_rule": "Nếu Dual-Reference trên Google Flow bị hút về góc máy Master Hero, chuyển sang render góc đó bằng 1 ảnh gốc kèm PROJECT_DNA + SITE_CONTEXT_MAP trích xuất từ Master Hero để khóa 100% góc máy 3D và đồng bộ vật liệu/bối cảnh.",
+    "prompt_patch": "Match the exact camera elevation, building silhouette, and 3D perspective of the primary architectural view while maintaining consistent materials, sidewalks, street trees, neighboring facades, and daylight across all views.",
+    "source_context": "Neoclassical 4-story corner townhouse 4-view Flow test — View 2 Dual-Reference fallback",
+    "hit_count": 1,
+    "created_at": "2026-12-02 12:34:30",
+    "last_seen": "2026-12-02 12:34:30"
+  }
+]

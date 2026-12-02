@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhuDong MCP Render — Diễn họa Đồ án Kiến trúc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/assets/styles.css?v=20261201" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">PD</div>
+      <div class="brand-text">
+        <h1>PhuDong MCP Render</h1>
+        <p>Diễn họa Đồ án Kiến trúc · SketchUp · Gemini Desktop · Flow · Antigravity</p>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <div id="pill-session" class="status-pill session-pill" title="Phiên làm việc hiện tại">
+        <span id="session-name-label">Phiên mặc định</span>
+      </div>
+      <div id="pill-gemini-app" class="status-pill offline" title="Trạng thái ứng dụng Gemini Desktop">
+        <span class="dot"></span>
+        <span>Gemini Desktop</span>
+      </div>
+      <div id="pill-flow-app" class="status-pill offline" title="Trạng thái ứng dụng Google Flow Desktop">
+        <span class="dot"></span>
+        <span>Flow Desktop</span>
+      </div>
+      <div id="pill-chatgpt-app" class="status-pill offline" title="Trạng thái ứng dụng ChatGPT Desktop">
+        <span class="dot"></span>
+        <span>ChatGPT Desktop</span>
+      </div>
+      <div id="pill-chrome" class="status-pill offline" title="Trạng thái Chrome CDP :9222">
+        <span class="dot"></span>
+        <span>Chrome :9222</span>
+      </div>
+      <div id="pill-chatgpt" class="status-pill offline" title="Trạng thái tab ChatGPT Web trên Chrome CDP :9222">
+        <span class="dot"></span>
+        <span>ChatGPT Web</span>
+      </div>
+      <div id="pill-sketchup" class="status-pill offline" title="Trạng thái SketchUp Bridge :9876">
+        <span class="dot"></span>
+        <span>SketchUp :9876</span>
+      </div>
+      <div class="topbar-actions">
+        <a
+          id="btn-zalo-group"
+          class="btn btn-zalo btn-sm"
+          href="https://zalo.me/g/kodwgn037"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Tham gia nhóm Zalo cộng đồng PhuDong MCP Render"
+        >
+          <svg class="zalo-icon" viewBox="0 0 48 48" aria-hidden="true">
+            <rect width="48" height="48" rx="12" fill="#0068FF" />
+            <path
+              d="M24 9C15.16 9 8 15.27 8 23c0 4.35 2.26 8.24 5.82 10.81-.25 1.85-1.18 3.87-2.46 5.26-.29.31-.06.82.36.76 2.86-.42 5.65-1.62 7.57-2.92 1.5.42 3.09.65 4.71.65 8.84 0 16-6.27 16-14S32.84 9 24 9z"
+              fill="#FFFFFF"
+            />
+            <text
+              x="24"
+              y="26.5"
+              text-anchor="middle"
+              fill="#0068FF"
+              font-family="Segoe UI, Arial, sans-serif"
+              font-size="11.5"
+              font-weight="800"
+              letter-spacing="-0.4"
+            >Zalo</text>
+          </svg>
+          <span>Nhóm Zalo</span>
+        </a>
+        <button id="btn-launch-gemini-app" class="btn btn-outline btn-sm" type="button">Mở Gemini App</button>
+        <button id="btn-launch-flow-app" class="btn btn-outline btn-sm" type="button">Mở Flow App</button>
+        <button id="btn-launch-flow-web" class="btn btn-outline btn-sm" type="button">Mở Flow Web</button>
+        <button id="btn-launch-chatgpt-app" class="btn btn-outline btn-sm" type="button">Mở ChatGPT App</button>
+        <button id="btn-launch-chatgpt" class="btn btn-outline btn-sm" type="button">Mở ChatGPT Web</button>
+        <button id="btn-launch-chrome" class="btn btn-outline btn-sm" type="button">Mở Chrome</button>
+        <button id="btn-new-session" class="btn btn-outline btn-sm" type="button">Phiên mới</button>
+        <button id="btn-refresh" class="btn btn-ghost btn-sm" type="button" title="Làm mới trạng thái & tệp">Làm mới</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- CỘT 1: NGUỒN ẢNH -->
+    <aside class="panel panel-left">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="step-index">01</span>
+          <h2>Ảnh nguồn (inputs/)</h2>
+        </div>
+        <span id="inputs-count" class="badge">0</span>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0">
+        <input id="file-input" type="file" accept=".png,.jpg,.jpeg,.webp" multiple hidden />
+        <div class="dropzone-icon" aria-hidden="true">+</div>
+        <div class="dropzone-title">Kéo-thả ảnh SketchUp vào đây</div>
+        <div class="dropzone-sub">PNG, JPG, WEBP — bấm để chọn tệp</div>
+      </div>
+
+      <div id="inputs-list" class="media-list"></div>
+    </aside>
+
+    <!-- CỘT 2: QUY TRÌNH DIỄN HỌA -->
+    <section class="panel panel-center">
+      <nav class="tabs" aria-label="Quy trình làm việc">
+        <button class="tab active" data-tab="render" type="button">
+          <span class="tab-num">01</span>
+          <span>Render Phối cảnh</span>
+        </button>
+        <button class="tab" data-tab="sync" type="button">
+          <span class="tab-num">02</span>
+          <span>Đồng bộ Đa góc</span>
+        </button>
+        <button class="tab" data-tab="video" type="button">
+          <span class="tab-num">03</span>
+          <span>Video Kiến trúc</span>
+        </button>
+        <button class="tab" data-tab="review" type="button">
+          <span class="tab-num">04</span>
+          <span>Thẩm định QA</span>
+        </button>
+      </nav>
+
+      <!-- TAB 01: RENDER PHỐI CẢNH -->
+      <div id="tab-render" class="tab-content active">
+        <!-- BƯỚC 1: ẢNH THAM CHIẾU -->
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">B1</span>
+            <h3>Ảnh tham chiếu đầu vào</h3>
+            <span class="section-hint">Gán ảnh từ cột trái hoặc tải nhanh</span>
+          </div>
+
+          <div class="slot-grid">
+            <div class="slot-card">
+              <div class="slot-label">Ảnh góc gốc SketchUp (Primary Geometry)</div>
+              <div id="slot-input" class="slot-value empty">Chưa chọn — bấm "Gốc" ở cột trái</div>
+            </div>
+            <div class="slot-card">
+              <div class="slot-label">Ảnh mẫu vật liệu & phong cách (Style Ref)</div>
+              <div id="slot-style" class="slot-value empty">Chưa chọn — dùng đồng bộ nhiều góc</div>
+            </div>
+            <div class="slot-card">
+              <div class="slot-header-inline">
+                <div class="slot-label">Bối cảnh & Hiện trạng đô thị (Lộ giới / Tuyến phố)</div>
+                <button id="btn-upload-site" type="button" class="mini-btn accent-mini">Tải ảnh</button>
+                <input id="file-site-ref" type="file" accept=".png,.jpg,.jpeg,.webp" hidden />
+              </div>
+              <div id="slot-site" class="slot-value empty">Chưa chọn — ghép khối hòa nhập hiện trạng</div>
+            </div>
+            <div class="slot-card">
+              <div class="slot-header-inline">
+                <div class="slot-label">Mood Ánh sáng & Bầu khí quyển</div>
+                <button id="btn-upload-mood" type="button" class="mini-btn accent-mini">Tải ảnh</button>
+                <input id="file-mood-ref" type="file" accept=".png,.jpg,.jpeg,.webp" hidden />
+              </div>
+              <div id="slot-mood" class="slot-value empty">Chưa chọn — học hướng nắng & màu trời</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BƯỚC 2: CẤU HÌNH ĐỒ ÁN KIẾN TRÚC -->
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">B2</span>
+            <h3>Cấu hình Diễn họa Đồ án Kiến trúc</h3>
+            <span class="section-hint">Tự động biên dịch vào thông số kỹ thuật prompt</span>
+          </div>
+
+          <div class="arch-config-grid">
+            <div class="field-box">
+              <label for="arch-building-type">Loại công trình</label>
+              <select id="arch-building-type" class="studio-select">
+                <option value="Preserve the exact building typology and architectural program shown in the source image">Mặc định theo ảnh gốc</option>
+                <option value="Vietnamese modern townhouse / shophouse">Nhà phố / Shophouse</option>
+                <option value="Contemporary luxury private villa">Biệt thự / Villa</option>
+                <option value="Architectural interior space">Nội thất kiến trúc</option>
+                <option value="High-rise residential apartment / mixed-use tower">Chung cư / Cao tầng</option>
+                <option value="Tropical hospitality resort & pavilion">Resort / Nghỉ dưỡng</option>
+                <option value="Public civic / cultural / educational architecture">Công trình công cộng</option>
+                <option value="Urban masterplan & landscape architecture">Cảnh quan / Quy hoạch</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="arch-render-medium">Chế độ diễn họa</label>
+              <select id="arch-render-medium" class="studio-select">
+                <option value="Ultra-realistic architectural DSLR photography">Ảnh chụp thực tế (Photorealistic)</option>
+                <option value="Physical architectural scale model (basswood, acrylic, museum lighting)">Mô hình kiến trúc (Maquette)</option>
+                <option value="Architectural competition watercolor & ink perspective rendering">Phối cảnh màu nước đồ án</option>
+                <option value="Clean architectural clay model with crisp ambient occlusion and subtle linework">Bản vẽ khối Clay + Nét</option>
+                <option value="Detailed 3D architectural cutaway axonometric diagram">Phối cảnh 3D Axonometric</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="arch-focal-length">Ống kính & Tiêu cự</label>
+              <select id="arch-focal-length" class="studio-select">
+                <option value="24mm tilt-shift architectural lens">24mm Tilt-Shift (Chuẩn KT)</option>
+                <option value="28mm wide architectural lens">28mm Góc rộng</option>
+                <option value="35mm natural perspective lens">35mm Tự nhiên</option>
+                <option value="50mm standard detail lens">50mm Cận cảnh</option>
+                <option value="85mm telephoto facade detail lens">85mm Đặc tả chi tiết</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="arch-eye-level">Cao độ máy ảnh</label>
+              <select id="arch-eye-level" class="studio-select">
+                <option value="Human eye-level at 1.6m height">Tầm mắt người (1.6m)</option>
+                <option value="Low dramatic angle at 0.8m height">Góc thấp hùng vĩ (0.8m)</option>
+                <option value="Elevated semi-aerial view at 6m height">Nửa trên cao (6m)</option>
+                <option value="High bird-eye aerial drone perspective">Chim bay toàn cảnh</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="arch-weather">Bầu trời & Khí hậu</label>
+              <select id="arch-weather" class="studio-select">
+                <option value="">Theo kịch bản ánh sáng bên dưới</option>
+                <option value="Clear bright sky with crisp natural daylight">Trời trong nắng nhẹ</option>
+                <option value="Soft overcast sky with diffused shadowless daylight">Trời râm dịu (Overcast)</option>
+                <option value="Warm golden hour sunset sky with long diagonal sunlight">Hoàng hôn Golden Hour</option>
+                <option value="Deep blue hour twilight sky with warm 3000K architectural lighting">Giờ xanh Blue Hour</option>
+                <option value="Post-rain atmospheric sky with wet reflective pavement">Sau mưa mặt đường ướt</option>
+                <option value="Misty highland morning with soft volumetric fog">Sương sớm vùng cao</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="arch-entourage">Cây xanh & Sinh khí</label>
+              <select id="arch-entourage" class="studio-select">
+                <option value="Balanced natural tropical landscaping and subtle realistic human scale figures">Vừa phải (Đời sống tự nhiên)</option>
+                <option value="Minimalist clean architecture with sparse curated greenery and no people">Tối giản / Không người</option>
+                <option value="Lively urban streetscape with pedestrians, street trees, and parked vehicles">Nhộn nhịp đô thị</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="arch-fidelity">Khóa hình khối 3D</label>
+              <select id="arch-fidelity" class="studio-select">
+                <option value="Strict 100% geometry lock — zero structural changes, preserve exact proportions, roof, openings, and floors">Khóa cứng 100% SketchUp</option>
+                <option value="Balanced geometry preservation — keep main massing while refining minor trim and architectural detailing">Cân bằng (tinh chỉnh chi tiết)</option>
+                <option value="Conceptual architectural exploration — preserve overall footprint and massing spirit">Sáng tạo Concept</option>
+              </select>
+            </div>
+
+            <div class="field-box field-checks">
+              <label class="checkbox-label">
+                <input id="arch-tilt-shift" type="checkbox" checked />
+                <span>Khóa cạnh đứng 2 điểm tụ (Tilt-Shift)</span>
+              </label>
+              <label class="checkbox-label">
+                <input id="render-remove-wm" type="checkbox" checked />
+                <span>Tự động xóa watermark góc dưới phải</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- BƯỚC 3: BỘ LỌC GÓC CAMERA & HÀNG CHỜ -->
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">B3</span>
+            <h3>Bộ lọc góc Camera & Hàng chờ Render</h3>
+            <div class="sync-tools">
+              <span id="camera-queue-count" class="badge">0 góc</span>
+              <button id="btn-add-all-cameras" type="button" class="mini-btn accent-mini">+ 4 góc chuẩn</button>
+              <button id="btn-clear-camera-queue" type="button" class="mini-btn">Xóa hàng chờ</button>
+            </div>
+          </div>
+
+          <div id="camera-filter-chips" class="camera-filter-chips">
+            <button type="button" class="chip cam-chip" data-default-cam="true" data-angle="Mặc định theo góc máy ảnh gốc (Preserve exact camera angle and perspective from the source image)">Mặc định theo ảnh gốc</button>
+            <button type="button" class="chip cam-chip" data-angle="Góc chính diện mặt tiền công trình">Góc chính diện mặt tiền công trình</button>
+            <button type="button" class="chip cam-chip" data-angle="Góc 3/4 bên trái mặt tiền công trình">Góc 3/4 bên trái mặt tiền công trình</button>
+            <button type="button" class="chip cam-chip" data-angle="Góc 3/4 bên phải mặt tiền công trình">Góc 3/4 bên phải mặt tiền công trình</button>
+            <button type="button" class="chip cam-chip" data-angle="Góc chim bay toàn cảnh công trình từ trên cao">Góc chim bay toàn cảnh công trình từ trên cao</button>
+          </div>
+
+          <div class="camera-input-row">
+            <input
+              id="camera-custom-input"
+              type="text"
+              placeholder="Nhập mô tả góc camera tùy chỉnh (vd: Góc cận cảnh sảnh chính từ dưới nhìn lên, góc sân vườn sau nhà...)"
+            />
+            <button id="btn-add-camera-queue" type="button" class="btn btn-outline btn-add-cam">+ Thêm vào render</button>
+          </div>
+
+          <div id="camera-queue-list" class="camera-queue-list">
+            <div class="preview-placeholder">Chưa có góc camera nào trong hàng chờ — chọn bộ lọc phía trên hoặc nhập mô tả rồi bấm "+ Thêm vào render"</div>
+          </div>
+
+          <div class="camera-queue-footer">
+            <label class="checkbox-label">
+              <input id="camera-queue-sync" type="checkbox" checked />
+              <span>Đồng bộ vật liệu & ánh sáng các góc sau theo Góc #1</span>
+            </label>
+            <button id="btn-run-camera-queue" type="button" class="btn btn-primary btn-sm-run" disabled>Chạy hàng chờ (0 góc)</button>
+          </div>
+        </div>
+
+        <!-- BƯỚC 4: KÊNH RENDER, TỶ LỆ & PROMPT -->
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">B4</span>
+            <h3>Kênh thực thi, Tỷ lệ & Mô tả Prompt</h3>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label>Kênh Render (Web / App)</label>
+              <div class="chip-group" data-bind="render_target">
+                <button class="chip active" data-val="gemini" type="button">Gemini Web</button>
+                <button class="chip" data-val="gemini_app" type="button">Gemini Desktop App</button>
+                <button class="chip" data-val="flow_app" type="button">Google Flow Desktop</button>
+                <button class="chip" data-val="flow" type="button">Google Flow Web</button>
+                <button class="chip" data-val="chatgpt_app" type="button">ChatGPT Desktop App</button>
+                <button class="chip" data-val="chatgpt" type="button">ChatGPT Web</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label>Tỷ lệ khung hình</label>
+              <div class="chip-group" data-bind="aspect_ratio">
+                <button class="chip active" data-val="16:9" type="button">16:9</button>
+                <button class="chip" data-val="4:3" type="button">4:3</button>
+                <button class="chip" data-val="3:2" type="button">3:2</button>
+                <button class="chip" data-val="3:4" type="button">3:4</button>
+                <button class="chip" data-val="1:1" type="button">1:1</button>
+                <button class="chip" data-val="9:16" type="button">9:16</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label>Độ phân giải</label>
+              <div class="chip-group" data-bind="image_size">
+                <button class="chip" data-val="1K" type="button">1K</button>
+                <button class="chip active" data-val="2K" type="button">2K</button>
+                <button class="chip" data-val="4K" type="button">4K</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="preset-block">
+            <div class="preset-row">
+              <span class="preset-title">Phong cách</span>
+              <div class="preset-chips" data-target="render-prompt" data-category="style">
+                <button class="tag" type="button" data-text="Preserve the exact original architectural style and design language from the source image">Mặc định theo ảnh gốc</button>
+                <button class="tag" type="button" data-text="Modern Tropical architecture">Modern Tropical</button>
+                <button class="tag" type="button" data-text="Minimalist contemporary design">Minimalist</button>
+                <button class="tag" type="button" data-text="Indochine boutique architecture">Indochine</button>
+                <button class="tag" type="button" data-text="Wabi-Sabi organic natural aesthetic">Wabi-Sabi</button>
+                <button class="tag" type="button" data-text="Neoclassical refined Vietnamese townhouse">Tân cổ điển</button>
+                <button class="tag" type="button" data-text="Luxury modern villa photography">Luxury Villa</button>
+              </div>
+            </div>
+
+            <div class="preset-row">
+              <span class="preset-title">Bối cảnh (35)</span>
+              <div class="context-picker">
+                <div class="context-bar">
+                  <select id="context-select" class="context-select">
+                    <option value="">-- Chọn nhanh 1 trong 35 bối cảnh Việt Nam & Cảnh quan --</option>
+                  </select>
+                  <button id="btn-insert-context" type="button" class="mini-btn accent-mini">+ Chèn</button>
+                </div>
+                <div class="preset-chips" data-target="render-prompt" data-category="context">
+                  <button class="tag" type="button" data-text="Khu đô thị cao cấp Vinhomes">KĐT Vinhomes</button>
+                  <button class="tag" type="button" data-text="Đường phố Hà Nội">Phố Hà Nội</button>
+                  <button class="tag" type="button" data-text="Triền dốc Đà Lạt với rừng thông">Đà Lạt rừng thông</button>
+                  <button class="tag" type="button" data-text="Nhà lô phố liền kề 2 bên có các ngôi nhà hàng xóm, vỉa hè, cây xanh đô thị, cột đèn">Nhà lô phố liền kề</button>
+                  <button class="tag" type="button" data-text="Phố cổ Hội An">Phố cổ Hội An</button>
+                  <button class="tag" type="button" data-text="Khuôn viên biệt thự sân vườn và tiểu cảnh">Biệt thự sân vườn</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="preset-row">
+              <span class="preset-title">Ánh sáng (20)</span>
+              <div class="context-picker">
+                <div class="context-bar">
+                  <select id="lighting-select" class="context-select">
+                    <option value="">-- Chọn nhanh 1 trong 20 kịch bản chiếu sáng kiến trúc --</option>
+                  </select>
+                  <button id="btn-insert-lighting" type="button" class="mini-btn accent-mini">+ Chèn</button>
+                </div>
+                <div class="preset-chips" data-target="render-prompt" data-category="lighting">
+                  <button class="tag" type="button" data-text="Nắng dịu nhẹ xuyên qua tán lá, tạo bóng đổ loang lổ tự nhiên trên tường và sân">Nắng xuyên tán lá</button>
+                  <button class="tag" type="button" data-text="Ánh sáng trong lành phong cách Bắc Âu (Nordic daylight), bầu trời xanh nhạt, bóng đổ mềm tinh khiết">Trong lành Bắc Âu</button>
+                  <button class="tag" type="button" data-text="Giờ vàng hoàng hôn (Golden Hour), ánh nắng cam ấm chiếu xiên làm nổi bật kết cấu vật liệu">Giờ vàng hoàng hôn</button>
+                  <button class="tag" type="button" data-text="Chạng vạng giờ xanh (Blue Hour), bầu trời xanh thẫm hòa quyện ánh đèn nội thất 3000K ấm áp">Blue Hour bật đèn</button>
+                  <button class="tag" type="button" data-text="Trời nhiều mây dịu nhẹ (Soft Overcast), ánh sáng khuếch tán đều, không gắt bóng, tôn vinh màu vật liệu">Trời râm dịu</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="preset-row">
+              <span class="preset-title">Tiền cảnh (20)</span>
+              <div class="context-picker">
+                <div class="context-bar">
+                  <select id="foreground-select" class="context-select">
+                    <option value="">-- Không chọn (Mặc định) — 20 yếu tố tiền cảnh --</option>
+                  </select>
+                  <button id="btn-insert-foreground" type="button" class="mini-btn accent-mini">+ Chèn</button>
+                </div>
+                <div class="preset-chips" data-target="render-prompt" data-category="foreground">
+                  <button class="tag" type="button" data-text="Con đường nhựa sạch đẹp, vỉa hè lát đá gọn gàng, bó vỉa rõ nét">Con đường</button>
+                  <button class="tag" type="button" data-text="Dòng sông êm đềm phản chiếu công trình và bầu trời">Dòng sông</button>
+                  <button class="tag" type="button" data-text="Con suối nhỏ nước trong veo chảy qua những tảng đá cuội tự nhiên">Con suối</button>
+                  <button class="tag" type="button" data-text="Sân trong kiến trúc lát đá tự nhiên, tiểu cảnh cây xanh và ánh nắng dịu">Sân trong</button>
+                  <button class="tag" type="button" data-text="Hồ bơi mặt nước xanh trong phẳng lặng kèm sàn gỗ thư giãn">Hồ bơi</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="preset-row">
+              <span class="preset-title">Hậu cảnh (20)</span>
+              <div class="context-picker">
+                <div class="context-bar">
+                  <select id="background-select" class="context-select">
+                    <option value="">-- Không chọn (Mặc định) — 20 yếu tố hậu cảnh --</option>
+                  </select>
+                  <button id="btn-insert-background" type="button" class="mini-btn accent-mini">+ Chèn</button>
+                </div>
+                <div class="preset-chips" data-target="render-prompt" data-category="background">
+                  <button class="tag" type="button" data-text="Cụm nhà cao tầng và đường chân trời đô thị hiện đại mờ nhẹ theo chiều sâu">Nhà cao tầng</button>
+                  <button class="tag" type="button" data-text="Khu nhà thấp tầng đồng bộ mái ngói và mảng xanh yên bình">Nhà thấp tầng</button>
+                  <button class="tag" type="button" data-text="Đồi núi chập trùng xanh thẫm ẩn hiện trong lớp sương mỏng tự nhiên">Đồi núi chập trùng</button>
+                  <button class="tag" type="button" data-text="Khu đô thị hiện đại quy hoạch đồng bộ, hạ tầng khang trang và nhiều cây xanh">Khu đô thị hiện đại</button>
+                  <button class="tag" type="button" data-text="Rừng thông Đà Lạt bạt ngàn xanh mát trải dài phía sau công trình">Rừng thông</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="preset-row">
+              <span class="preset-title">Cây cảnh (50)</span>
+              <div class="context-picker">
+                <div class="context-bar">
+                  <select id="tree-select" class="context-select">
+                    <option value="">-- Không chọn (Mặc định) — 50 loại cây cảnh quan kiến trúc --</option>
+                  </select>
+                  <button id="btn-insert-tree" type="button" class="mini-btn accent-mini">+ Chèn</button>
+                </div>
+                <div class="preset-chips" data-target="render-prompt" data-category="landscape_tree">
+                  <button class="tag" type="button" data-text="Cây Bàng Đài Loan (Terminalia mantaly) tán tầng thanh thoát">Bàng Đài Loan</button>
+                  <button class="tag" type="button" data-text="Cây Sứ Đại / Hoa Đại trắng (Plumeria) thân uyển chuyển nhiệt đới">Sứ Đại</button>
+                  <button class="tag" type="button" data-text="Cây Chà Là Trung Đông (Phoenix dactylifera) phong cách resort villa cao cấp">Chà Là</button>
+                  <button class="tag" type="button" data-text="Cây Ô Liu Địa Trung Hải (Olea europaea) thân cổ điển lá xanh bạc tối giản">Ô Liu</button>
+                  <button class="tag" type="button" data-text="Cây Hoa Giấy rủ ban công (Bougainvillea) điểm nhấn sắc hoa rực rỡ mặt tiền">Hoa Giấy ban công</button>
+                  <button class="tag" type="button" data-text="Cây Cúc Tần Ấn Độ (Vernonia elliptica) rủ rèm xanh mềm mại trên mặt đứng">Cúc Tần Ấn Độ</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="preset-row">
+              <span class="preset-title">Vật liệu</span>
+              <div class="preset-chips" data-target="render-prompt" data-category="material">
+                <button class="tag" type="button" data-text="board-formed concrete, natural teak timber, low-iron clear glass">Bê tông + Gỗ Teak</button>
+                <button class="tag" type="button" data-text="honed travertine stone, dark anodized aluminum frames, warm plaster">Đá Travertine + Kính</button>
+                <button class="tag" type="button" data-text="matte white stucco, terracotta breeze blocks, warm oak wood">Sơn trắng + Gạch bông gió</button>
+                <button class="tag" type="button" data-text="exposed red clay brick, black steel louvers, lush climbing ivy">Gạch trần + Lam thép</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="render-prompt">Mô tả Prompt phối cảnh</label>
+            <textarea id="render-prompt" rows="3" placeholder="Nhập mô tả chi tiết vật liệu, bối cảnh, ánh sáng, cây xanh, bầu trời... (hoặc bấm các thẻ gợi ý phía trên)"></textarea>
+          </div>
+
+          <details class="advanced-details">
+            <summary>Tùy chọn nâng cao (Tên tệp đầu ra & Negative Prompt)</summary>
+            <div class="advanced-body">
+              <div class="inline-field">
+                <label for="render-filename">Tên tệp đầu ra:</label>
+                <input id="render-filename" type="text" placeholder="vd: villa_goc_chinh.png (để trống tự đặt theo giờ)" />
+              </div>
+              <div class="form-group">
+                <label for="arch-negative-prompt">Negative Prompt (Các yếu tố cần loại bỏ)</label>
+                <input id="arch-negative-prompt" type="text" value="cartoon, plastic CGI look, distorted geometry, warped vertical lines, floating objects, weathered stains" />
+              </div>
+            </div>
+          </details>
+
+          <div class="action-bar">
+            <button id="btn-run-render" class="btn btn-primary" type="button">Chạy Render trực tiếp trên Chrome</button>
+            <button id="btn-send-render-agy" class="btn btn-outline" type="button">Gửi sang Antigravity</button>
+            <button id="btn-copy-render-cmd" class="btn btn-ghost" type="button">Copy prompt</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 02: RENDER ĐỒNG BỘ & SKILLS -->
+      <div id="tab-sync" class="tab-content">
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">01</span>
+            <h3>Hàng đợi đa góc đồng bộ (Key View → Góc 2..N)</h3>
+            <div class="sync-tools">
+              <button id="btn-sync-add-all" type="button" class="mini-btn accent-mini">+ Tất cả inputs/</button>
+              <button id="btn-sync-clear" type="button" class="mini-btn">Xóa hàng đợi</button>
+            </div>
+          </div>
+          <div id="sync-queue-list" class="sync-queue-list">
+            <div class="preview-placeholder">Chưa có ảnh nào — bấm "+ Đa góc" trên ảnh ở cột trái hoặc bấm "+ Tất cả inputs/"</div>
+          </div>
+        </div>
+
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">02</span>
+            <h3>Cấu hình Prompt Chuẩn Render Đồng bộ (4 Trụ cột)</h3>
+            <span class="section-hint">Khóa hình khối · Vật liệu · Bao cảnh · Ánh sáng nhất quán 100%</span>
+          </div>
+
+          <div class="preset-block">
+            <div class="preset-row">
+              <span class="preset-title">Kịch bản mẫu</span>
+              <div id="sync-preset-buttons" class="preset-chips">
+                <button class="tag" type="button" data-sync-preset="townhouse">Nhà phố liền kề (4 trụ cột)</button>
+                <button class="tag" type="button" data-sync-preset="villa">Biệt thự / Villa sân vườn</button>
+                <button class="tag" type="button" data-sync-preset="interior">Nội thất đồng bộ</button>
+                <button class="tag" type="button" data-sync-preset="resort">Resort / Công trình công cộng</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="arch-config-grid">
+            <div class="field-box">
+              <label for="sync-building-type">Loại công trình & Bố cục đồng bộ</label>
+              <select id="sync-building-type" class="studio-select">
+                <option value="Preserve the exact building typology and site layout shown in the source image across all synchronized angles">Mặc định theo ảnh gốc</option>
+                <option value="Vietnamese modern townhouse / shophouse row with coplanar adjacent neighbor buildings">Nhà phố liền kề (khóa hàng xóm 2 bên)</option>
+                <option value="Contemporary luxury detached private villa with landscaped garden">Biệt thự / Villa sân vườn độc lập</option>
+                <option value="High-end architectural interior space across connected camera angles">Nội thất kiến trúc liên thông</option>
+                <option value="Tropical resort pavilion and hospitality complex">Resort / Nghỉ dưỡng</option>
+                <option value="High-rise mixed-use apartment tower & urban podium">Chung cư / Cao tầng</option>
+                <option value="Public civic / cultural / commercial architecture">Công trình công cộng / Thương mại</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="sync-geometry-lock">Trụ cột 1 · Khóa Hình khối & Điểm tụ 3D</label>
+              <select id="sync-geometry-lock" class="studio-select">
+                <option value="Strict 100% 3D geometry & coplanar massing lock — preserve exact floor count, proportions, rooflines, openings, and shared 3D vanishing points">Khóa cứng 100% + Đồng phẳng 3D (Khuyên dùng)</option>
+                <option value="Strict primary massing lock — preserve overall geometry and openings while refining realistic architectural trim">Khóa hình khối chính + Tinh chỉnh chi tiết</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="sync-lighting-lock">Trụ cột 4 · Ánh sáng & Bầu trời khóa chung</label>
+              <select id="sync-lighting-lock" class="studio-select">
+                <option value="Soft crisp 8:30 AM morning daylight, clean blue sky with light scattered clouds, consistent diagonal sunlight direction and soft architectural shadows">Nắng sáng dịu 8h30 trong trẻo (Chuẩn đồ án)</option>
+                <option value="Warm Golden Hour late-afternoon sunlight, low diagonal amber rays highlighting material textures, warm 3000K interior glow">Hoàng hôn Golden Hour (Đèn ấm 3000K)</option>
+                <option value="Soft overcast diffused daylight, shadowless even illumination preserving true material colors">Trời râm dịu (Overcast, chuẩn màu vật liệu)</option>
+                <option value="Deep Blue Hour twilight sky with warm 3000K architectural facade and interior lighting">Giờ xanh Blue Hour (Bật đèn kiến trúc)</option>
+                <option value="Post-rain bright atmospheric sky with crisp wet reflective street and pavement surfaces">Sau mưa mặt đường ướt phản chiếu</option>
+                <option value="Natural daylight through large glass openings balanced with warm 3000K recessed interior cove lighting">Nội thất sáng tự nhiên + đèn hắt 3000K</option>
+              </select>
+            </div>
+
+            <div class="field-box">
+              <label for="sync-camera-style">Chất ảnh Nhiếp ảnh DSLR</label>
+              <select id="sync-camera-style" class="studio-select">
+                <option value="Full-frame DSLR architectural photography, 24mm tilt-shift lens, realistic glass reflections, authentic PBR materials, zero CGI plastic look">DSLR 24mm Tilt-Shift chân thực (Không CGI)</option>
+                <option value="Architectural Digest editorial photography, refined color grading, balanced natural contrast">Tạp chí kiến trúc Editorial (ArchDigest)</option>
+                <option value="Nordic clean daylight architectural photography, airy highlights, crisp natural tones">Sáng trong Bắc Âu (Nordic Clean)</option>
+                <option value="Cinematic architectural twilight photography, rich dynamic range, warm 3000K practical lighting">Điện ảnh hoàng hôn (Cinematic Warm)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sync-material-lock">Trụ cột 2 · Khóa Vật liệu công trình chính (áp dụng giống nhau cho mọi góc)</label>
+            <input
+              id="sync-material-lock"
+              type="text"
+              value="matte off-white architectural plaster, dark charcoal anodized aluminum window frames, low-iron clear glass, warm natural teak wood soffits, honed grey basalt stone base"
+              placeholder="Mô tả vật liệu khóa cứng cho toàn bộ mặt đứng/không gian..."
+            />
+            <div class="preset-chips sync-mat-chips" data-target="sync-material-lock" data-category="sync_material">
+              <button class="tag" type="button" data-text="board-formed architectural concrete, natural teak timber slats, dark aluminum frames, low-iron clear glass">Bê tông + Gỗ Teak</button>
+              <button class="tag" type="button" data-text="honed beige travertine stone, slim bronze anodized aluminum frames, warm textured plaster, clear glass">Đá Travertine + Nhôm đồng</button>
+              <button class="tag" type="button" data-text="matte white architectural stucco, terracotta breeze blocks, warm oak wood louvers, black steel railings">Sơn trắng + Gạch bông gió</button>
+              <button class="tag" type="button" data-text="exposed red clay brick, matte black steel louvers, architectural concrete slabs, lush balcony greenery">Gạch trần + Lam thép đen</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="sync-context-map">Trụ cột 3 · Bản đồ Bao cảnh cố định Trái → Phải (chống đảo nhà hàng xóm khi xoay góc)</label>
+            <input
+              id="sync-context-map"
+              type="text"
+              value="Left neighbor: 3-story clean modern white townhouse with glass balconies; Right neighbor: 2-story contemporary house with grey stone gate and decorative breeze blocks; Foreground: clean stone-paved sidewalk, neatly trimmed street trees, dry clean asphalt street"
+              placeholder="Ví dụ: Trái: nhà 3 tầng sơn trắng; Phải: nhà 2 tầng cổng đá xám; Tiền cảnh: vỉa hè lát đá sạch, cây xanh đô thị..."
+            />
+          </div>
+
+          <div class="sync-lock-checks">
+            <label class="checkbox-label">
+              <input id="sync-lock-tiltshift" type="checkbox" checked />
+              <span>Khóa cạnh đứng 2 điểm tụ (Tilt-Shift) & điểm tụ 3D đồng phẳng</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="sync-lock-brandnew" type="checkbox" checked />
+              <span>Công trình mới hoàn thiện 100% (Brand-New Clean, không ố mốc)</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="sync-lock-dualref" type="checkbox" checked />
+              <span>Khóa tuyệt đối Dual-Reference Góc 2..N theo Master Hero (Zero Drift)</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="sync-lock-nowm" type="checkbox" checked />
+              <span>Cấm watermark, logo & chữ chân trang trên mọi góc ảnh</span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label for="sync-prompt">Ghi chú bổ sung riêng của đồ án (tùy chọn — tự động ghép vào Prompt chuẩn)</label>
+            <textarea id="sync-prompt" rows="2" placeholder="Nhập thêm chi tiết riêng (biển hiệu, tiểu cảnh, cây ban công, xe đỗ...) hoặc để trống để tự kế thừa từ tab Render"></textarea>
+          </div>
+
+          <div class="sync-compiled-box">
+            <div class="sync-compiled-head">
+              <div class="sync-compiled-tabs" role="tablist">
+                <button type="button" class="mini-btn accent-mini" data-sync-preview-tab="key">Prompt chuẩn Góc #1 (Key View)</button>
+                <button type="button" class="mini-btn" data-sync-preview-tab="followup">Prompt chuẩn Góc #2..N (Dual-Ref)</button>
+              </div>
+              <div class="sync-tools">
+                <button id="btn-copy-compiled-sync" type="button" class="mini-btn">Copy Prompt chuẩn</button>
+              </div>
+            </div>
+            <pre id="sync-compiled-preview" class="sync-compiled-preview"></pre>
+          </div>
+        </div>
+
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">03</span>
+            <h3>Bộ Skills kiến trúc (.agents/skills/)</h3>
+            <span id="skills-count" class="badge">0 skills</span>
+          </div>
+          <div id="skills-grid" class="skills-grid"></div>
+        </div>
+
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">04</span>
+            <h3>Chọn Mô hình Render & Thực thi Quy trình</h3>
+            <span id="sync-target-badge" class="badge">target="flow" · Google Flow Web (Nano Banana)</span>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group" style="flex: 1 1 100%;">
+              <label>Mô hình / Kênh Render Đồng bộ (chọn cụ thể để kích hoạt đúng model)</label>
+              <div class="chip-group" data-bind="sync_target">
+                <button class="chip active" data-val="flow" type="button" title="Google Flow Web qua Chrome CDP :9222 (khuyên dùng cho đồng bộ đa góc)">Google Flow Web (Nano Banana)</button>
+                <button class="chip" data-val="flow_app" type="button" title="Google Flow Desktop PWA qua cổng :9224">Google Flow Desktop (App)</button>
+                <button class="chip" data-val="gemini" type="button" title="Google Gemini Web qua Chrome CDP :9222">Gemini Web (Chrome CDP)</button>
+                <button class="chip" data-val="gemini_app" type="button" title="Google Gemini Desktop App qua Windows UIA">Gemini Desktop App (UIA)</button>
+                <button class="chip" data-val="chatgpt" type="button" title="ChatGPT Web (GPT Image) qua Chrome CDP :9222">ChatGPT Web (GPT Image)</button>
+                <button class="chip" data-val="chatgpt_app" type="button" title="ChatGPT Desktop App qua cổng :9223">ChatGPT Desktop App</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label>Tỷ lệ khung hình (Đa góc)</label>
+              <div class="chip-group" data-bind="sync_ratio">
+                <button class="chip active" data-val="16:9" type="button">16:9</button>
+                <button class="chip" data-val="4:3" type="button">4:3</button>
+                <button class="chip" data-val="1:1" type="button">1:1</button>
+                <button class="chip" data-val="3:4" type="button">3:4</button>
+                <button class="chip" data-val="9:16" type="button">9:16</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label>Độ phân giải</label>
+              <div class="chip-group" data-bind="sync_size">
+                <button class="chip" data-val="1K" type="button">1K</button>
+                <button class="chip active" data-val="2K" type="button">2K</button>
+                <button class="chip" data-val="4K" type="button">4K</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sync-options">
+            <label class="checkbox-label" id="sync-auto-review-wrap">
+              <input id="sync-auto-review" type="checkbox" />
+              <span>Tự thẩm định Góc 1 qua Gemini Web (<code>PASS / RETRY</code> — chỉ dùng khi chọn kênh Gemini Web)</span>
+            </label>
+            <div class="inline-field">
+              <label for="sync-max-retries">Thử lại tối đa:</label>
+              <select id="sync-max-retries" class="studio-select" style="width:76px;flex:0 0 auto;">
+                <option value="0">0</option>
+                <option value="1" selected>1</option>
+                <option value="2">2</option>
+              </select>
+              <label for="sync-prefix">Tiền tố tệp:</label>
+              <input id="sync-prefix" type="text" value="PD_sync" placeholder="vd: villa_sync" />
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button id="btn-run-sync" class="btn btn-primary" type="button">Chạy Render Đồng bộ trên Google Flow Web (1-Click)</button>
+            <button id="btn-send-sync-agy" class="btn btn-outline" type="button">Gửi bộ ảnh & Prompt chuẩn sang Antigravity</button>
+            <button id="btn-copy-sync-cmd" class="btn btn-ghost" type="button">Copy lệnh Antigravity</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 03: VIDEO KIẾN TRÚC -->
+      <div id="tab-video" class="tab-content">
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">01</span>
+            <h3>Khung hình Video (First – Last Frame)</h3>
+          </div>
+          <div class="slot-grid">
+            <div class="slot-card">
+              <div class="slot-label">Khung hình đầu (First Frame — bắt buộc)</div>
+              <div id="slot-first" class="slot-value empty">Chưa chọn — bấm "Đầu" ở ảnh nguồn hoặc kết quả</div>
+            </div>
+            <div class="slot-card">
+              <div class="slot-label">Khung hình cuối (Last Frame — tùy chọn)</div>
+              <div id="slot-last" class="slot-value empty">Chưa chọn — để trống nếu tạo từ 1 ảnh</div>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label>Tỷ lệ Video</label>
+              <div class="chip-group" data-bind="video_ratio">
+                <button class="chip active" data-val="16:9" type="button">16:9</button>
+                <button class="chip" data-val="9:16" type="button">9:16</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label>Thời lượng</label>
+              <div class="chip-group" data-bind="video_duration">
+                <button class="chip" data-val="5" type="button">5 giây</button>
+                <button class="chip active" data-val="8" type="button">8 giây</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label>Kênh Video</label>
+              <div class="chip-group" data-bind="video_target">
+                <button class="chip active" data-val="flow_app" type="button">Google Flow Desktop</button>
+                <button class="chip" data-val="flow" type="button">Google Flow Web</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="preset-block">
+            <div class="preset-row">
+              <span class="preset-title">Chuyển động</span>
+              <div class="preset-chips" data-target="video-prompt" data-category="video_motion">
+                <button class="tag" type="button" data-text="slow smooth dolly push-in toward the main architectural entrance">Push-in chậm</button>
+                <button class="tag" type="button" data-text="gentle horizontal tracking pan across the facade, subtle tree leaves swaying">Pan ngang mượt</button>
+                <button class="tag" type="button" data-text="cinematic crane shot rising slowly to reveal the roof and garden">Crane nâng góc</button>
+                <button class="tag" type="button" data-text="subtle light shift from afternoon sun to warm dusk with interior lights turning on">Chuyển sáng ngày-đêm</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="video-prompt">Mô tả chuyển động Camera & Không khí</label>
+            <textarea id="video-prompt" rows="3" placeholder="Mô tả hướng chuyển động camera, lá cây lay nhẹ, mặt nước gợn sóng, ánh sáng..."></textarea>
+          </div>
+
+          <div class="inline-field">
+            <label for="video-filename">Tên tệp video:</label>
+            <input id="video-filename" type="text" placeholder="vd: villa_flythrough.mp4" />
+          </div>
+
+          <div class="action-bar">
+            <button id="btn-run-video" class="btn btn-primary" type="button">Tạo Video trên Google Flow Desktop</button>
+            <button id="btn-send-video-agy" class="btn btn-outline" type="button">Gửi lệnh Video sang Antigravity</button>
+            <button id="btn-copy-video-cmd" class="btn btn-ghost" type="button">Copy prompt</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 04: THẨM ĐỊNH QA -->
+      <div id="tab-review" class="tab-content">
+        <div class="workflow-section">
+          <div class="section-head">
+            <span class="section-step">01</span>
+            <h3>Thẩm định chất lượng phối cảnh (PASS / RETRY)</h3>
+          </div>
+          <div class="slot-grid">
+            <div class="slot-card">
+              <div class="slot-label">Ảnh đã render cần thẩm định (bắt buộc)</div>
+              <div id="slot-review-rendered" class="slot-value empty">Bấm "Duyệt" trên 1 ảnh ở cột Kết quả bên phải</div>
+            </div>
+            <div class="slot-card">
+              <div class="slot-label">Ảnh thô SketchUp đối chiếu (tùy chọn)</div>
+              <div id="slot-review-original" class="slot-value empty">Tự dùng Ảnh góc gốc nếu đã chọn</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="review-req">Tiêu chí kiểm duyệt đồ án</label>
+            <textarea id="review-req" rows="3">Kiểm tra bám sát hình khối SketchUp, tỷ lệ cửa/cột, cạnh đứng thẳng (Tilt-Shift), chất liệu chân thực, ánh sáng tự nhiên và không có watermark/biến dạng AI.</textarea>
+          </div>
+
+          <div class="action-bar">
+            <button id="btn-run-review" class="btn btn-primary" type="button">Chạy thẩm định trên Gemini Web</button>
+            <button id="btn-send-review-agy" class="btn btn-outline" type="button">Gửi thẩm định sang Antigravity</button>
+            <button id="btn-copy-review-cmd" class="btn btn-ghost" type="button">Copy prompt</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KHUNG LỆNH ANTIGRAVITY -->
+      <details class="command-preview">
+        <summary class="command-header">
+          <span>Lệnh điều phối chuẩn cho Google Antigravity Agent</span>
+          <button id="btn-copy-box" class="btn btn-ghost btn-sm" type="button">Sao chép</button>
+        </summary>
+        <pre id="antigravity-cmd-box">Chọn ảnh và thông số ở trên rồi bấm "Copy prompt" hoặc "Gửi sang Antigravity" để sinh lệnh điều phối tự chủ.</pre>
+      </details>
+    </section>
+
+    <!-- CỘT 3: KẾT QUẢ & XEM TRƯỚC -->
+    <aside class="panel panel-right">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="step-index">03</span>
+          <h2>Kết quả (outputs/)</h2>
+        </div>
+        <div class="sync-tools">
+          <button id="btn-toggle-compare" type="button" class="mini-btn" title="So sánh ảnh gốc và ảnh render">Trước / Sau</button>
+          <span id="outputs-count" class="badge">0</span>
+        </div>
+      </div>
+
+      <div id="preview-stage" class="preview-stage">
+        <div class="preview-placeholder">Chọn một ảnh hoặc video để xem trước</div>
+      </div>
+
+      <div class="sub-header">Tiến trình đang chạy & Gần đây</div>
+      <div id="jobs-list" class="jobs-list"></div>
+
+      <div class="sub-header">Thư viện đầu ra</div>
+      <div id="outputs-list" class="media-list"></div>
+    </aside>
+  </main>
+
+  <div id="skill-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong id="skill-modal-title">Skill</strong>
+        <button id="skill-modal-close" class="mini-btn" type="button">Đóng</button>
+      </div>
+      <pre id="skill-modal-body" class="modal-body"></pre>
+    </div>
+  </div>
+
+  <div id="session-modal" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <strong>Reset phiên cũ & Tạo phiên mới</strong>
+        <button id="session-modal-close" class="mini-btn" type="button">Đóng</button>
+      </div>
+      <div class="modal-form">
+        <div class="form-group">
+          <label for="new-session-name">Tên đồ án / phiên mới (để trống tự đặt theo ngày giờ)</label>
+          <input id="new-session-name" type="text" placeholder="vd: Biet_thu_Da_Lat_02" />
+        </div>
+        <label class="checkbox-label">
+          <input id="opt-archive-session" type="checkbox" checked />
+          <span>Lưu trữ ảnh/video cũ vào thư mục <code>sessions/</code> trước khi dọn</span>
+        </label>
+        <label class="checkbox-label">
+          <input id="opt-clear-inputs" type="checkbox" checked />
+          <span>Dọn sạch ảnh nguồn <code>inputs/</code> cho phiên mới</span>
+        </label>
+        <label class="checkbox-label">
+          <input id="opt-clear-outputs" type="checkbox" checked />
+          <span>Dọn sạch ảnh/video kết quả <code>outputs/</code></span>
+        </label>
+        <label class="checkbox-label">
+          <input id="opt-reset-gemini" type="checkbox" checked />
+          <span>Mở cuộc trò chuyện mới sạch trên Gemini Web & Desktop App</span>
+        </label>
+        <div class="action-bar" style="justify-content:flex-end;margin-top:8px;">
+          <button id="session-modal-cancel" class="btn btn-ghost" type="button">Hủy</button>
+          <button id="session-modal-confirm" class="btn btn-primary" type="button">Xác nhận tạo phiên mới</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/assets/app.js?v=20261202_flow_prompt_v2"></script>
+</body>
+</html>
