@@ -23,7 +23,7 @@ Write-Host "============================================================" -Foreg
 Write-Host "Thu muc du an: $ProjectRoot"
 
 # 1. Kiem tra Python >= 3.10
-Write-Host "`n[1/5] Kiem tra Python..." -ForegroundColor Yellow
+Write-Host "`n[1/6] Kiem tra Python..." -ForegroundColor Yellow
 $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
 if (-not $pythonCmd) {
     throw "Khong tim thay Python trong PATH. Vui long cai Python 3.10+ tai https://www.python.org/downloads/ (nho tich 'Add python.exe to PATH')."
@@ -37,7 +37,7 @@ if ($pyMajor -lt 3 -or ($pyMajor -eq 3 -and $pyMinor -lt 10)) {
 Write-Host "  OK: Python $pyVersionRaw" -ForegroundColor Green
 
 # 2. Kiem tra / cai dat uvx (cho sketchup-mcp)
-Write-Host "`n[2/5] Kiem tra uv / uvx..." -ForegroundColor Yellow
+Write-Host "`n[2/6] Kiem tra uv / uvx..." -ForegroundColor Yellow
 $uvxCmd = Get-Command uvx -ErrorAction SilentlyContinue
 if (-not $uvxCmd) {
     Write-Host "  Chua co uvx. Dang cai dat 'uv' qua pip..."
@@ -52,7 +52,7 @@ if (-not (Test-Path $uvxPath)) {
 Write-Host "  OK: uvx tai $uvxPath" -ForegroundColor Green
 
 # 3. Tao .venv va cai dat thu vien
-Write-Host "`n[3/5] Khoi tao moi truong ao .venv va cai dat thu vien..." -ForegroundColor Yellow
+Write-Host "`n[3/6] Khoi tao moi truong ao .venv va cai dat thu vien..." -ForegroundColor Yellow
 $venvPython = Join-Path $ProjectRoot ".venv\Scripts\python.exe"
 if (-not (Test-Path $venvPython)) {
     & python -m venv (Join-Path $ProjectRoot ".venv")
@@ -61,9 +61,15 @@ if (-not (Test-Path $venvPython)) {
 & $venvPython -m pip install -r (Join-Path $ProjectRoot "requirements.txt")
 Write-Host "  OK: Da cai dat fastmcp, playwright, pillow (ket noi Chrome that qua CDP, khong can tai Chromium)." -ForegroundColor Green
 
-# 4. Gop cau hinh vao %USERPROFILE%\.gemini\config\mcp_config.json
+# 4. Dong goi extension SketchUp de nguoi dung co the cai tu Extension Manager
+Write-Host "`n[4/6] Tao goi plugin SketchUp (.rbz)..." -ForegroundColor Yellow
+$packageScript = Join-Path $ProjectRoot "scripts\package_sketchup_extension.ps1"
+& $packageScript
+Write-Host "  OK: Co the cai goi RBZ trong SketchUp > Extension Manager > Install Extension." -ForegroundColor Green
+
+# 5. Gop cau hinh vao %USERPROFILE%\.gemini\config\mcp_config.json
 if (-not $SkipConfigMerge) {
-    Write-Host "`n[4/5] Cap nhat cau hinh Google Antigravity (mcp_config.json)..." -ForegroundColor Yellow
+    Write-Host "`n[5/6] Cap nhat cau hinh Google Antigravity (mcp_config.json)..." -ForegroundColor Yellow
     $configDir = Join-Path $env:USERPROFILE ".gemini\config"
     $configPath = Join-Path $configDir "mcp_config.json"
     New-Item -ItemType Directory -Path $configDir -Force | Out-Null
@@ -108,14 +114,15 @@ if (-not $SkipConfigMerge) {
     Write-Host "  OK: Da gop 'sketchup' va 'gemini-arch-studio' (Chrome CDP) vao $configPath" -ForegroundColor Green
 }
 
-# 5. Chay kiem thu nghiem thu
-Write-Host "`n[5/5] Chay kiem thu nghiem thu MCP Server..." -ForegroundColor Yellow
+# 6. Chay kiem thu nghiem thu
+Write-Host "`n[6/6] Chay kiem thu nghiem thu MCP Server..." -ForegroundColor Yellow
 & $venvPython (Join-Path $ProjectRoot "tests\test_mcp_smoke.py")
 
 Write-Host "`n============================================================" -ForegroundColor Green
 Write-Host "  CAI DAT HOAN TAT (KHONG CAN API KEY)!" -ForegroundColor Green
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host "Cach su dung:" -ForegroundColor Yellow
-Write-Host "  1. Nhay dup 'start_chrome_debug.bat' de mo Chrome cong 9222." -ForegroundColor Cyan
-Write-Host "  2. Dang nhap tai khoan Google tren gemini.google.com va flow.google.com." -ForegroundColor Cyan
-Write-Host "  3. Khoi dong lai Google Antigravity (hoac Reload MCP Servers) va su dung." -ForegroundColor Cyan
+Write-Host "  1. Cai dist\PhuDong-SketchUp-MCP-Bridge-1.6.0.rbz trong SketchUp > Extension Manager > Install Extension." -ForegroundColor Cyan
+Write-Host "  2. Trong SketchUp, chon Extensions/Plugins > MCP Server > Start Server." -ForegroundColor Cyan
+Write-Host "  3. Nhay dup 'start_chrome_debug.bat' de mo Chrome cong 9222 va dang nhap Google/Flow." -ForegroundColor Cyan
+Write-Host "  4. Khoi dong lai MCP host (Codex, Antigravity, Claude Code hoac Cursor) va su dung." -ForegroundColor Cyan

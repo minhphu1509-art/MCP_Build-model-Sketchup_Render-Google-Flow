@@ -73,9 +73,31 @@ Chạy từ thư mục repo:
 
 Chrome sẽ mở với profile riêng và cổng CDP `9222`. Đăng nhập Google, mở `https://flow.google.com`, và hoàn thành yêu cầu xác minh tài khoản nếu có. Profile này được lưu riêng tại `%LOCALAPPDATA%\ArchStudioChromeProfile`.
 
-### Cài SketchUp MCP bridge
+### Cài plugin SketchUp từ gói RBZ
 
-Để điều khiển SketchUp trực tiếp, khởi động SketchUp Desktop và cài/khởi chạy extension bridge tương thích với `sketchup-mcp`. Server `sketchup` dùng `uvx sketchup-mcp` và mặc định chờ bridge ở `127.0.0.1:9876`. Nếu chỉ render ảnh đã xuất sẵn, có thể bỏ server này và dùng riêng `gemini-arch-studio`.
+Repo đóng gói sẵn plugin cài được trên máy mới tại:
+
+```text
+dist\PhuDong-SketchUp-MCP-Bridge-1.6.0.rbz
+```
+
+Trên máy mới, mở SketchUp Desktop rồi làm theo các bước:
+
+1. Mở **Extension Manager** (thường ở **Window → Extension Manager**; một số phiên bản đặt dưới menu **Extensions**).
+2. Chọn **Install Extension**, chọn file `.rbz` trong thư mục dự án.
+3. Xác nhận cảnh báo extension nếu SketchUp hỏi, sau đó khởi động lại SketchUp.
+4. Mở **Extensions/Plugins → MCP Server → Start Server**. Plugin mở cầu TCP chỉ trên `127.0.0.1:9876`.
+5. Kiểm tra MCP `sketchup` đã được cấu hình và gọi tool kiểm tra trạng thái.
+
+Nếu cần đóng gói lại từ mã nguồn, chạy:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package_sketchup_extension.ps1
+```
+
+`install.bat` cũng tự tạo lại file `.rbz`. Có thể cài bản plugin này trên từng máy SketchUp; MCP server `uvx sketchup-mcp` vẫn cần được khai báo riêng trong ứng dụng AI. Nếu chỉ render từ ảnh đã có, có thể bỏ qua plugin và server `sketchup`.
+
+> Plugin này là extension third-party dựa trên mã nguồn upstream `mhyrr/sketchup-mcp`; xem ghi chú và license kèm theo trong `sketchup_extension/THIRD_PARTY_NOTICES.md`. Extension cung cấp tool `eval_ruby`, có thể chạy Ruby trong SketchUp; chỉ bật cầu cục bộ và dùng MCP client mà bạn tin cậy.
 
 ## 4. Lấy đúng đường dẫn máy của bạn
 

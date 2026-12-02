@@ -8,6 +8,7 @@ MCP dành cho quy trình dựng và trình bày kiến trúc: SketchUp cung cấ
 ## Tính năng
 
 - **Kết nối SketchUp Desktop:** server `sketchup` dùng `uvx sketchup-mcp`, kết nối cầu SketchUp cục bộ ở `127.0.0.1:9876` để thao tác mô hình, camera và xuất ảnh.
+- **Plugin SketchUp có thể cài riêng:** repo cung cấp gói `dist/PhuDong-SketchUp-MCP-Bridge-1.6.0.rbz`; cài qua Extension Manager trên máy mới, sau đó bật `Extensions/Plugins → MCP Server → Start Server`.
 - **Render phối cảnh kiến trúc/nội thất:** `render_arch_perspective` gửi ảnh nguồn, prompt và các ảnh tham chiếu tùy chọn đến Google Flow/Gemini Web; nhận ảnh kết quả về `outputs/`.
 - **Giữ đồng bộ nhiều góc:** có thể đưa ảnh render đạt chuẩn làm tham chiếu phong cách, ảnh bối cảnh và ảnh mood ánh sáng cho các góc tiếp theo.
 - **Thẩm định ảnh:** `review_arch_render` đối chiếu ảnh render với ảnh gốc và yêu cầu thiết kế, trả kết quả PASS/RETRY.
@@ -61,6 +62,8 @@ Set-Location .\MCP_Build-model-Sketchup_Render-Google-Flow
 ```
 
 Sau đó chạy `install.bat`, mở `start_chrome_debug.bat`, đăng nhập Flow và cấu hình hai server `sketchup` + `gemini-arch-studio` trong MCP host bạn chọn. **Không thay toàn bộ tệp cấu hình hiện có**; chỉ thêm các mục MCP này vào cấu hình sẵn có. Hướng dẫn chi tiết và các mẫu cấu hình ở tài liệu cài đặt.
+
+Gói cài plugin SketchUp riêng nằm ở `dist/PhuDong-SketchUp-MCP-Bridge-1.6.0.rbz`. Trên máy mới, trong SketchUp mở **Extension Manager → Install Extension**, chọn file `.rbz`, khởi động lại SketchUp rồi chọn **Extensions/Plugins → MCP Server → Start Server**.
 
 ## Thư mục chính
 
