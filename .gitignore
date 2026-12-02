@@ -1,0 +1,41 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Environment & Secrets
+.env
+.env.local
+*.key
+mcp_config.local.json
+
+# Generated media (keep folders via .gitkeep)
+inputs/*
+!inputs/.gitkeep
+outputs/*
+!outputs/.gitkeep
+sessions/
+antigravity_queue/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.bak
+
+# Local SketchUp models, credentials, and automation logs
+*.skp
+*.skb
+*.pem
+*.p12
+*.pfx
+.env.*
+!.env.example
+logs/

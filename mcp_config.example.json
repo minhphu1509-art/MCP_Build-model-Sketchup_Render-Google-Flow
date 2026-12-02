@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "sketchup": {
+      "command": "C:\\Users\\<TEN_USER>\\.local\\bin\\uvx.exe",
+      "args": [
+        "sketchup-mcp"
+      ]
+    },
+    "gemini-arch-studio": {
+      "command": "E:\\@CODEX\\MCP_Sketchup to Muse Video\\.venv\\Scripts\\python.exe",
+      "args": [
+        "E:\\@CODEX\\MCP_Sketchup to Muse Video\\server.py"
+      ],
+      "env": {
+        "CHROME_CDP_URL": "http://127.0.0.1:9222",
+        "GEMINI_WEB_URL": "https://gemini.google.com/app",
+        "FLOW_WEB_URL": "https://flow.google.com",
+        "ARCH_INPUT_DIR": "E:\\@CODEX\\MCP_Sketchup to Muse Video\\inputs",
+        "ARCH_OUTPUT_DIR": "E:\\@CODEX\\MCP_Sketchup to Muse Video\\outputs",
+        "PYTHONUTF8": "1"
+      },
+      "timeoutSeconds": 600
+    }
+  }
+}
