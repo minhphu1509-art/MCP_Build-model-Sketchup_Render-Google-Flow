@@ -1271,7 +1271,9 @@ def snapshot_large_image_srcs(page: object) -> Set[str]:
             const isFlow = host.includes('flow.google.com') || host.includes('labs.google');
             return Array.from(document.querySelectorAll('img'))
                 .filter(img => {
-                    if (!img.complete || img.naturalWidth < 400 || img.naturalHeight < 300 || !img.src) return false;
+                    const maxDim = Math.max(img.naturalWidth || 0, img.naturalHeight || 0);
+                    const minDim = Math.min(img.naturalWidth || 0, img.naturalHeight || 0);
+                    if (!img.complete || maxDim < 400 || minDim < 220 || !img.src) return false;
                     if (img.src.includes('googleusercontent.com/a/')) return false;
                     if (img.closest('user-query, .user-query-container, .file-preview, .uploader-file-preview, [data-message-author-role="user"]')) return false;
                     if (isGemini) {

@@ -39,7 +39,17 @@ description: >-
 
 ## 3. Chuyển đổi Ngữ điệu Prompt theo Engine (Prompt Dialect)
 
-- **Cho Google Flow (`flow` / `flow_app`):** Nhấn mạnh vai trò `Image 1 (geometry)` vs `Image 2 (style/context)` ngắn gọn, súc tích, chỉ rõ góc máy Tilt-Shift và `full-bleed edge-to-edge photograph`.
+- **Cho Google Flow (`flow` / `flow_app`):** Nhấn mạnh vai trò `Image 1 (geometry)` vs `Image 2 (style/context)` qua JSON Prompt chuẩn hóa, chỉ rõ góc máy Tilt-Shift và `full-bleed edge-to-edge photograph`. Tối ưu model ảnh: `Nano Banana 2.1` (nhanh, hỗ trợ `Thinking level`) hoặc `Nano Banana Pro` (bố cục phức tạp); model video: `Omni 1.2 Flash` (`720p`) hoặc `Veo 3.1 - Lite [Lower Priority]` (nháp 0 credits).
 - **Cho Gemini (`gemini` / `gemini_app`):** Nhấn mạnh tỷ lệ khung hình, `Strict 100% geometry lock`, tách rõ từng lớp vật liệu mặt đứng và `no watermarks`.
 - **Cho ChatGPT (`chatgpt` / `chatgpt_app`):** Bổ sung ngữ cảnh cảm xúc nhiếp ảnh (*Architectural Digest editorial warmth*, hướng nắng tự nhiên, tương phản sáng tối, bề mặt sống động) nhưng vẫn khóa cứng số tầng và hệ cửa từ ảnh gốc.
 - **Fallback an toàn:** Kiểm tra `/api/status` trước khi chạy; nếu kênh mục tiêu báo `offline` hoặc chưa đăng nhập, đề xuất chuyển sang kênh tương đương đang `online` thay vì chạy mù gây lỗi timeout.
+
+---
+
+## 4. Ranh giới Định tuyến với Các Skill Mở rộng Google Flow Web
+
+Để không gây xung đột giữa **MCP Chrome CDP (`:9222` / `:9224`)** và **`browser` subagent tích hợp của Antigravity**:
+1. **Render ảnh đơn, hàng chờ nhiều góc, đồng bộ đa góc (`sync_multiview`) và tạo shot video đơn:** Luôn chạy qua **MCP `gemini-arch-studio` / `sketchup-flow-render`** (`flow_app` / `flow` / `gemini` / `chatgpt`).
+2. **Dựng Scene Timeline, `Extend` clip, trích `Save frame`, sửa video tại chỗ trên Flow Web:** Chuyển sang skill `flow-scene-builder`.
+3. **Chạy công cụ trong `Explore tools`** (`Shot Explorer`, `3D Model Visualizer`, `Scout360`, `Mask Magic`, `Transition Machine`, `Video Resizer`) hoặc tạo mini-app 0 credits (`Create tool`): Chuyển sang skill `flow-tools`.
+4. **Kiểm toán cập nhật UI / model / selector Google Flow (chỉ đọc, 0 credits):** Chỉ chạy khi người dùng chủ động gọi `/flow-sync` (skill `flow-sync`).

@@ -4,6 +4,7 @@ import re
 import time
 from typing import Any, Callable, Dict, List, Optional
 
+from core.camera_presets import build_architectural_json_prompt
 from core.config import log_err
 from core.gemini_service import render_arch_perspective, review_arch_render
 from core.self_evolution import extract_and_evolve_from_review
@@ -24,91 +25,31 @@ def build_sync_multiview_prompt(
     skill_directives: str = "",
     view_label: Optional[str] = None,
     is_key_view: bool = True,
+    aspect_ratio: str = "16:9",
+    image_size: str = "2K",
+    has_site_context: bool = False,
+    has_lighting_mood: bool = False,
 ) -> str:
     """
-    Biên dịch prompt chuẩn 4 Trụ cột Đồng bộ (4-Pillar Consistency Standard)
+    Biên dịch JSON Prompt chuẩn 4 Trụ cột Đồng bộ (4-Pillar Consistency Standard)
     cho Key View (Góc #1) và các góc đồng bộ Dual-Reference (Góc #2..N).
+    Mỗi ảnh SketchUp trong Sync Multiview đã có góc máy riêng nên giữ nguyên góc máy Ảnh 1
+    và mô tả rõ vai trò góc camera trong JSON.
     """
-    cfg = sync_prompt_config or {}
-    parts: List[str] = []
-
-    if is_key_view:
-        parts.append(
-            "MASTER HERO KEY VIEW (Image 1 — SketchUp 3D Model): Paint a photorealistic architectural photograph directly over the exact 3D geometry of Image 1. "
-            "Keep 100% of the architectural lines, floor count, wall planes, rectangular or arched window/door shapes, balcony placements, "
-            "cornice moldings, and rooftop canopy design from Image 1 without adding or modifying any structural details. "
-            "Keep the exact camera angle, eye height, framing, and 3D vanishing points of Image 1."
-        )
-    else:
-        view_note = f" ({view_label.strip()})" if (view_label and view_label.strip()) else ""
-        parts.append(
-            f"NEW CAMERA VIEWPOINT — PAINT DIRECTLY OVER THE SKETCHUP MODEL IN IMAGE 1{view_note}: "
-            "The camera has physically moved to the DIFFERENT angle shown in the raw SketchUp 3D model of Image 1. "
-            "Render directly over Image 1's exact building silhouette, facade orientation, corner position, eye height, distance, 3D vanishing lines, "
-            "roofline, window/door openings, balcony positions, and architectural proportions pixel-for-pixel. "
-            "IMAGE 2 IS A MATERIAL & LIGHTING SWATCH ONLY: Sample only the facade materials, stone/plaster colors, railing finish, sunlight direction, "
-            "sky palette, and matching urban neighborhood style from Image 2, and rebuild the surrounding streets, sidewalks, trees, and attached neighbor buildings "
-            "freshly aligned to Image 1's exact 3D perspective."
-        )
-
-    if is_key_view and view_label and view_label.strip():
-        parts.append(f"Camera viewpoint: {view_label.strip()}.")
-
-    building_type = (cfg.get("building_type") or "").strip()
-    if building_type:
-        parts.append(f"Project typology: {building_type}.")
-
-    geometry_lock = (cfg.get("geometry_lock") or "").strip()
-    if geometry_lock:
-        parts.append(f"Pillar 1 — Geometry Lock: {geometry_lock}.")
-
-    if cfg.get("tilt_shift", True):
-        parts.append(
-            "Vertical lines: Full-frame DSLR architectural tilt-shift lens with parallel vertical edges (2-point perspective)."
-        )
-
-    material_lock = (cfg.get("material_lock") or "").strip()
-    if material_lock:
-        parts.append(f"Pillar 2 — Primary Materials: {material_lock}.")
-
-    context_map = (cfg.get("context_map") or "").strip()
-    if context_map:
-        parts.append(
-            f"Pillar 3 — Left-to-Right Site Context Map (consistent left-to-right orientation across all views): {context_map}."
-        )
-
-    lighting_lock = (cfg.get("lighting_lock") or "").strip()
-    if lighting_lock:
-        parts.append(
-            f"Pillar 4 — Lighting & Atmosphere (consistent sun angle and sky mood across all views): {lighting_lock}."
-        )
-
-    camera_style = (cfg.get("camera_style") or "").strip()
-    if camera_style:
-        parts.append(f"Photography look: {camera_style}.")
-
-    if cfg.get("brand_new_clean", True):
-        parts.append(
-            "Surface condition: Brand-new freshly completed construction, crisp clean edges, realistic PBR micro-textures, natural photographic finish."
-        )
-
-    if cfg.get("strict_dual_ref_lock", True) and not is_key_view:
-        parts.append(
-            "Multi-angle continuity: Keep the exact building geometry and camera viewpoint of Image 1 while matching the material palette, time-of-day lighting, and coplanar urban streetscape of Image 2."
-        )
-
-    if user_prompt and user_prompt.strip():
-        parts.append(f"Project details: {user_prompt.strip()}.")
-
-    if cfg.get("no_watermark", True):
-        parts.append(
-            "Full-bleed edge-to-edge architectural photograph with clean unobstructed framing."
-        )
-
-    if skill_directives and skill_directives.strip():
-        parts.append(skill_directives.strip())
-
-    return " ".join(p for p in parts if p).strip()
+    return build_architectural_json_prompt(
+        prompt=user_prompt,
+        camera_angle=view_label,
+        has_input_image=True,
+        has_style_reference=not is_key_view,
+        has_site_context=has_site_context,
+        has_lighting_mood=has_lighting_mood,
+        aspect_ratio=aspect_ratio,
+        image_size=image_size,
+        sync_prompt_config=sync_prompt_config,
+        is_key_view=is_key_view,
+        force_preserve_source_camera=True,
+        skill_directives=skill_directives,
+    )
 
 
 def run_synchronized_multiview_pipeline(
@@ -156,16 +97,16 @@ def run_synchronized_multiview_pipeline(
     # BƯỚC 1: RENDER KEY VIEW (GÓC 1)
     key_input = image_paths[0]
     key_label = labels[0] if len(labels) > 0 else None
-    compiled_key_prompt = (
-        build_sync_multiview_prompt(
-            user_prompt=prompt,
-            sync_prompt_config=sync_prompt_config,
-            skill_directives=skill_directives,
-            view_label=key_label,
-            is_key_view=True,
-        )
-        if use_structured
-        else base_prompt
+    compiled_key_prompt = build_sync_multiview_prompt(
+        user_prompt=prompt,
+        sync_prompt_config=sync_prompt_config,
+        skill_directives=skill_directives,
+        view_label=key_label,
+        is_key_view=True,
+        aspect_ratio=aspect_ratio,
+        image_size=image_size,
+        has_site_context=bool(site_context_reference_path),
+        has_lighting_mood=bool(lighting_mood_reference_path),
     )
     current_prompt = compiled_key_prompt
     key_render_path = None
@@ -224,16 +165,16 @@ def run_synchronized_multiview_pipeline(
         if attempt < max_retries:
             suggested = _extract_retry_prompt(verdict_text)
             if suggested:
-                current_prompt = (
-                    build_sync_multiview_prompt(
-                        user_prompt=suggested,
-                        sync_prompt_config=sync_prompt_config,
-                        skill_directives=skill_directives,
-                        view_label=key_label,
-                        is_key_view=True,
-                    )
-                    if use_structured
-                    else f"{suggested} {skill_directives}".strip()
+                current_prompt = build_sync_multiview_prompt(
+                    user_prompt=suggested,
+                    sync_prompt_config=sync_prompt_config,
+                    skill_directives=skill_directives,
+                    view_label=key_label,
+                    is_key_view=True,
+                    aspect_ratio=aspect_ratio,
+                    image_size=image_size,
+                    has_site_context=bool(site_context_reference_path),
+                    has_lighting_mood=bool(lighting_mood_reference_path),
                 )
             emit(f"[Góc 1/{total_views}] Nhận VERDICT: RETRY — tự động render lại với prompt tinh chỉnh...")
             time.sleep(2)
@@ -259,20 +200,16 @@ def run_synchronized_multiview_pipeline(
             + (f" ({v_label})" if v_label else "")
             + " theo Style Reference từ Góc 1..."
         )
-        sync_prompt = (
-            build_sync_multiview_prompt(
-                user_prompt=prompt,
-                sync_prompt_config=sync_prompt_config,
-                skill_directives=skill_directives,
-                view_label=v_label,
-                is_key_view=False,
-            )
-            if use_structured
-            else (
-                f"Same architectural building from the exact camera perspective of Image 1. "
-                f"Strictly match the exact materials, facade colors, lighting direction, sky mood, "
-                f"and landscape atmosphere of Image 2 (Key View style reference). {base_prompt}"
-            )
+        sync_prompt = build_sync_multiview_prompt(
+            user_prompt=prompt,
+            sync_prompt_config=sync_prompt_config,
+            skill_directives=skill_directives,
+            view_label=v_label,
+            is_key_view=False,
+            aspect_ratio=aspect_ratio,
+            image_size=image_size,
+            has_site_context=bool(site_context_reference_path),
+            has_lighting_mood=bool(lighting_mood_reference_path),
         )
         if inter_view_delay_seconds > 0:
             emit(

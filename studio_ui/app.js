@@ -254,6 +254,8 @@ const SYNC_VIEW_ROLE_OPTIONS = [
   "Chính diện mặt tiền (Front Elevation)",
   "Góc 3/4 bên trái (Left 3/4 Perspective)",
   "Góc 3/4 bên phải (Right 3/4 Perspective)",
+  "Góc sâu bên trái mặt tiền chính (Deep Left Oblique)",
+  "Góc sâu bên phải mặt tiền chính (Deep Right Oblique)",
   "Góc thấp cận cảnh vật liệu & ban công (Low-Angle Detail)",
   "Góc chim bay toàn cảnh (Aerial Bird-Eye View)",
   "Góc nội thất rộng chủ đạo (Wide Main Interior)",
@@ -1116,58 +1118,64 @@ function compileSyncPromptClient({ isKeyView = true, viewLabel = "" } = {}) {
     $("#sync-prompt")?.value?.trim() ||
     $("#render-prompt")?.value?.trim() ||
     "";
-  const parts = [];
+  const cleanLabel = (viewLabel || "").trim();
 
-  if (isKeyView) {
-    parts.push(
-      "MASTER HERO KEY VIEW (Image 1 — SketchUp 3D Model): Paint a photorealistic architectural photograph directly over the exact 3D geometry of Image 1. Keep 100% of the architectural lines, floor count, wall planes, rectangular or arched window/door shapes, balcony placements, cornice moldings, and rooftop canopy design from Image 1 without adding or modifying any structural details. Keep the exact camera angle, eye height, framing, and 3D vanishing points of Image 1."
-    );
-  } else {
-    const viewNote = viewLabel && viewLabel.trim() ? ` (${viewLabel.trim()})` : "";
-    parts.push(
-      `NEW CAMERA VIEWPOINT — PAINT DIRECTLY OVER THE SKETCHUP MODEL IN IMAGE 1${viewNote}: The camera has physically moved to the DIFFERENT angle shown in the raw SketchUp 3D model of Image 1. Render directly over Image 1's exact building silhouette, facade orientation, corner position, eye height, distance, 3D vanishing lines, roofline, window/door openings, balcony positions, and architectural proportions pixel-for-pixel. IMAGE 2 IS A MATERIAL & LIGHTING SWATCH ONLY: Sample only the facade materials, stone/plaster colors, railing finish, sunlight direction, sky palette, and matching urban neighborhood style from Image 2, and rebuild the surrounding streets, sidewalks, trees, and attached neighbor buildings freshly aligned to Image 1's exact 3D perspective.`
-    );
+  const refRoles = {
+    image_1: {
+      role: "PRIMARY_CANVAS_AND_CAMERA_BLUEPRINT",
+      instruction:
+        "Image 1 is the 3D SketchUp/source blueprint. Paint photorealistic architectural surfaces directly over Image 1's exact camera viewpoint, building rotation, visible facade sides, silhouette, floor count, window/door openings, and 3D vanishing lines pixel-for-pixel.",
+    },
+  };
+  if (!isKeyView) {
+    refRoles.image_2 = {
+      role: "MATERIAL_LIGHTING_AND_CONTEXT_SWATCH_ONLY",
+      instruction:
+        "Image 2 is the Key View reference for material, lighting, and context synchronization ONLY. Sample the exact facade materials, colors, railing finish, sunlight direction, sky palette, and matching urban neighborhood style from Image 2, and project them freshly onto the exact 3D geometry and camera perspective of Image 1.",
+    };
   }
 
-  if (isKeyView && viewLabel && viewLabel.trim()) {
-    parts.push(`Camera viewpoint: ${viewLabel.trim()}.`);
-  }
-  if (cfg.building_type) parts.push(`Project typology: ${cfg.building_type}.`);
-  if (cfg.geometry_lock) parts.push(`Pillar 1 — Geometry Lock: ${cfg.geometry_lock}.`);
-  if (cfg.tilt_shift) {
-    parts.push(
-      "Vertical lines: Full-frame DSLR architectural tilt-shift lens with parallel vertical edges (2-point perspective)."
-    );
-  }
-  if (cfg.material_lock) parts.push(`Pillar 2 — Primary Materials: ${cfg.material_lock}.`);
-  if (cfg.context_map) {
-    parts.push(
-      `Pillar 3 — Left-to-Right Site Context Map (consistent left-to-right orientation across all views): ${cfg.context_map}.`
-    );
-  }
-  if (cfg.lighting_lock) {
-    parts.push(
-      `Pillar 4 — Lighting & Atmosphere (consistent sun angle and sky mood across all views): ${cfg.lighting_lock}.`
-    );
-  }
-  if (cfg.camera_style) parts.push(`Photography look: ${cfg.camera_style}.`);
-  if (cfg.brand_new_clean) {
-    parts.push(
-      "Surface condition: Brand-new freshly completed construction, crisp clean edges, realistic PBR micro-textures, natural photographic finish."
-    );
-  }
-  if (cfg.strict_dual_ref_lock && !isKeyView) {
-    parts.push(
-      "Multi-angle continuity: Keep the exact building geometry and camera viewpoint of Image 1 while matching the material palette, time-of-day lighting, and coplanar urban streetscape of Image 2."
-    );
-  }
-  if (userNotes) parts.push(`Project details: ${userNotes}.`);
-  if (cfg.no_watermark) {
-    parts.push(
-      "Full-bleed edge-to-edge architectural photograph with clean unobstructed framing."
-    );
-  }
-  return parts.join(" ");
+  const payload = {
+    task: "ARCHITECTURAL_MULTIVIEW_PHOTOREALISTIC_RENDER",
+    view_role: isKeyView ? "KEY_VIEW" : "SYNCHRONIZED_ANGLE_VIEW",
+    output_format: {
+      aspect_ratio: state.sync_ratio || "16:9",
+      quality: state.sync_size || "2K",
+      framing: "Full-bleed edge-to-edge unobstructed architectural photograph",
+    },
+    camera_specification: {
+      camera_mode: "PRESERVE_SOURCE_CAMERA",
+      requested_label: cleanLabel || "Mặc định theo ảnh gốc",
+      vertical_correction: cfg.tilt_shift
+        ? "Strict 2-point architectural tilt-shift (all vertical edges strictly parallel and plumb)"
+        : "Natural perspective",
+    },
+    reference_images_roles: refRoles,
+    architectural_consistency_lock: {
+      building_geometry_and_massing: cfg.geometry_lock || "100% strict 3D geometry lock",
+      materials_and_color_palette: cfg.material_lock || "100% identical exterior materials and colors across all views",
+      environment_and_site_context: cfg.context_map || "100% consistent left-to-right site context across all views",
+      lighting_and_sky_atmosphere: cfg.lighting_lock || "100% consistent sun angle and sky mood across all views",
+    },
+    architectural_config: {
+      ...(cfg.building_type ? { building_typology: cfg.building_type } : {}),
+      ...(cfg.camera_style ? { photography_style: cfg.camera_style } : {}),
+      ...(cfg.brand_new_clean
+        ? {
+            surface_condition:
+              "Brand-new freshly completed construction, crisp clean edges, authentic PBR micro-textures, zero CGI plastic look",
+          }
+        : {}),
+    },
+    ...(userNotes ? { design_specification: userNotes } : {}),
+    negative_constraints: [
+      "No watermarks, no text, no logos, no borders, no split-screen collages",
+      "Do NOT alter floor count, window/door shapes, facade proportions, or architectural style",
+      "Do NOT change materials, colors, lighting mood, or surrounding neighborhood context between angles",
+    ],
+  };
+
+  return JSON.stringify(payload, null, 2);
 }
 
 function updateSyncCompiledPreview() {
@@ -1987,15 +1995,14 @@ function initEvents() {
     const rawPrompt = $("#render-prompt").value.trim();
     if (!rawPrompt) return showToast("Vui lòng nhập mô tả Prompt trước khi render.");
     const selectedAngles = Array.from(state.selectedCameraFilters);
-    const prompt = selectedAngles.length
-      ? `Góc camera: ${selectedAngles.join(", ")}. ${rawPrompt}`
-      : rawPrompt;
+    const cameraAngle = selectedAngles.length ? selectedAngles[0] : null;
     try {
       await api("/api/render", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          prompt,
+          prompt: rawPrompt,
+          camera_angle: cameraAngle,
           input_image_path: state.slots.input?.path || null,
           style_reference_path: state.slots.style?.path || null,
           site_context_reference_path: state.slots.site?.path || null,
@@ -2018,19 +2025,21 @@ function initEvents() {
 
   $("#btn-copy-render-cmd").onclick = () => {
     const prompt = $("#render-prompt").value.trim() || "photorealistic architectural visualization";
+    const selectedAngles = Array.from(state.selectedCameraFilters);
     const lines = [
       `Hãy dùng MCP 'gemini-arch-studio' chạy tool render_arch_perspective với các thông số sau:`,
       `- target: "${state.render_target}"`,
       `- aspect_ratio: "${state.aspect_ratio}"`,
       `- image_size: "${state.image_size}"`,
     ];
+    if (selectedAngles.length) lines.push(`- camera_angle: "${selectedAngles[0]}"`);
     if (state.slots.input) lines.push(`- input_image_path: "${state.slots.input.path}"`);
     if (state.slots.style) lines.push(`- style_reference_path: "${state.slots.style.path}"`);
     if (state.slots.site) lines.push(`- site_context_reference_path: "${state.slots.site.path}" (tuân thủ quy hoạch lộ giới, không lấn chiếm vỉa hè, hài hòa tuyến phố & tỷ lệ công trình lân cận)`);
     if (state.slots.mood) lines.push(`- lighting_mood_reference_path: "${state.slots.mood.path}" (học phong cách chiếu sáng & bầu khí quyển)`);
     const fname = $("#render-filename").value.trim();
     if (fname) lines.push(`- output_filename: "${fname}"`);
-    lines.push(`- prompt: "${prompt}. Full-bleed edge-to-edge architectural photography with clean unobstructed framing."`);
+    lines.push(`- prompt: "${prompt}"`);
     lines.push(`Sau khi render xong, hãy gọi review_arch_render để thẩm định (PASS/RETRY).`);
     copyAntigravityCommand(lines.join("\n"));
   };

@@ -50,15 +50,17 @@ def render_arch_perspective(
     target: str = "flow",
     remove_watermark: bool = True,
     timeout_seconds: int = 180,
+    camera_angle: Optional[str] = None,
 ) -> dict:
     """
     Render phối cảnh kiến trúc/nội thất trực tiếp trên kênh được chọn:
     'gemini' (Gemini Web), 'gemini_app' (Gemini Desktop App), 'flow' (Google Flow Web),
     'flow_app' (Google Flow Desktop), 'chatgpt' (ChatGPT Web), hoặc 'chatgpt_app' (ChatGPT Desktop App).
-    - input_image_path: Đường dẫn tuyệt đối ảnh thô 3D cần giữ nguyên hình khối & góc máy.
-    - style_reference_path: (Tùy chọn) Ảnh đã render đạt chuẩn để đồng bộ vật liệu & phong cách.
+    - input_image_path: Đường dẫn tuyệt đối ảnh thô 3D cần giữ nguyên hình khối & kiến trúc.
+    - style_reference_path: (Tùy chọn) Ảnh đã render đạt chuẩn để đồng bộ vật liệu, ánh sáng & bối cảnh.
     - site_context_reference_path: (Tùy chọn) Ảnh bối cảnh & hiện trạng đô thị (tuân thủ quy hoạch lộ giới, không lấn vỉa hè, hài hòa tuyến phố & tỷ lệ công trình lân cận).
     - lighting_mood_reference_path: (Tùy chọn) Ảnh tham chiếu mood ánh sáng & bầu khí quyển.
+    - camera_angle: (Tùy chọn) Góc máy yêu cầu (vd: 'Góc chính diện mặt tiền công trình', 'Góc 3/4 bên trái mặt tiền công trình', 'Góc 3/4 bên phải mặt tiền công trình', 'Góc sâu bên trái mặt tiền chính của công trình', 'Góc sâu bên phải mặt tiền chính của công trình', 'Góc chim bay toàn cảnh công trình từ trên cao').
     """
     return _render_arch_perspective(
         prompt=prompt,
@@ -72,6 +74,7 @@ def render_arch_perspective(
         target=target,
         remove_watermark=remove_watermark,
         timeout_seconds=timeout_seconds,
+        camera_angle=camera_angle,
     )
 
 

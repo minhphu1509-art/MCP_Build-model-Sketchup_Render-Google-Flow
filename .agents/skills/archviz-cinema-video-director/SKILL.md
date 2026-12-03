@@ -67,6 +67,17 @@ Sử dụng đúng 5 ID preset tích hợp sẵn của `sketchup-flow-render` MC
 | `pan_interior` | Lia ngang êm ái trên tripod cố định | Phô diễn toàn cảnh không gian nội thất rộng, mặt đứng dài hoặc tầm nhìn panorama căn hộ cao cấp. |
 | `timelapse_day_to_dusk` | Khóa máy cố định chuyển thời gian Nắng → Hoàng hôn → Chạng vạng | Shot kết đắt giá nhất cho BĐS: ánh nắng lùi dần, bầu trời chuyển xanh chạng vạng (`blue hour`) và toàn bộ đèn kiến trúc `3000K` bừng sáng. |
 
+### Chiến lược Model, Credits & Hậu kỳ trực tiếp trên Google Flow
+- **Hiệu chuẩn UI:** Google Flow hiện **không có menu Camera Control rời** — mọi quỹ đạo máy quay (1 chuyển động tuyến tính duy nhất mỗi clip, tránh xung đột lệnh) và góc ống kính phải ghi rõ ngay trong prompt.
+- **Lựa chọn Model Video tối ưu ngân sách:**
+  - `Veo 3.1 - Lite [Lower Priority]` (`4s`/`6s`/`8s`, **0 credits** trên ULTRA): lý tưởng để dựng nháp (blocking) và kiểm tra góc chuyển động không tốn phí.
+  - `Veo 3.1 - Lite` (`4s`/`6s`/`8s`): chạy nhanh chi phí thấp.
+  - `Omni 1.2 Flash` (`360p` nháp / `720p` bản chốt, thanh chỉnh `Length`): đồng bộ không gian/bối cảnh cao nhất, ít lỗi nhảy khung hình (jump cut).
+  - *Lưu ý:* Kiểm tra dòng `Generating will use <N> credits` thực tế và tránh các model gắn nhãn `Leaving <Date>` sắp ngừng hỗ trợ.
+- **Tải xuất 4 cấp & Nối chuỗi Scene:**
+  - Ưu tiên chọn **`1080p Upscaled`** (0 credits); chỉ chọn **`4K Upscaled · 50 credits`** khi có xác nhận ngân sách.
+  - Khi cần nối chuỗi clip trực tiếp trên timeline Flow, dùng **`Extend`** kéo dài shot, trích khung hình liên kết bằng **`Save frame`** (0 credits), hoặc sửa video tại chỗ, chuyển giao sang skill **`flow-scene-builder`**.
+
 ---
 
 ## 4. Quy trình Sản xuất 5 Giai đoạn (5-Phase Production Pipeline)

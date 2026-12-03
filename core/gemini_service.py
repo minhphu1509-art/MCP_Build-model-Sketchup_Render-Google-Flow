@@ -1,3 +1,4 @@
+import json
 import time
 from typing import Optional
 
@@ -11,6 +12,7 @@ from core.browser_cdp import (
     upload_files_to_page,
     wait_and_download_new_image,
 )
+from core.camera_presets import build_architectural_json_prompt
 from core.chatgpt_desktop import render_via_chatgpt_desktop
 from core.config import CHATGPT_WEB_URL, CHROME_CDP_URL, FLOW_WEB_URL, GEMINI_WEB_URL, log_err
 from core.gemini_desktop import render_via_gemini_desktop
@@ -54,6 +56,18 @@ def build_arch_config_directives(arch_config: Optional[dict]) -> str:
     return " ".join(parts)
 
 
+def _is_prebuilt_json_prompt(text: str) -> bool:
+    """Kiểm tra xem prompt đầu vào đã là JSON prompt chuẩn kiến trúc chưa để tránh lồng JSON 2 lớp."""
+    stripped = (text or "").strip()
+    if not (stripped.startswith("{") and stripped.endswith("}")):
+        return False
+    try:
+        parsed = json.loads(stripped)
+        return isinstance(parsed, dict) and "camera_specification" in parsed and "task" in parsed
+    except Exception:
+        return False
+
+
 def render_arch_perspective(
     prompt: str,
     input_image_path: Optional[str] = None,
@@ -67,70 +81,47 @@ def render_arch_perspective(
     remove_watermark: bool = True,
     timeout_seconds: int = 180,
     arch_config: Optional[dict] = None,
+    camera_angle: Optional[str] = None,
+    sync_prompt_config: Optional[dict] = None,
+    is_key_view: bool = True,
+    force_preserve_source_camera: bool = False,
+    skill_directives: str = "",
 ) -> dict:
     """
-    Render phối cảnh kiến trúc/nội thất trực tiếp qua trình duyệt Chrome đã đăng nhập
-    gemini.google.com hoặc flow.google.com (KHÔNG cần GEMINI_API_KEY).
-    Hỗ trợ đồng thời tối đa 4 ảnh:
-    - input_image_path: Ảnh góc gốc SketchUp (Primary Geometry)
-    - style_reference_path: Ảnh mẫu vật liệu/phong cách đồng bộ nhiều góc
-    - site_context_reference_path: Ảnh bối cảnh & hiện trạng đô thị để ghép khối tuân thủ quy hoạch lộ giới
-    - lighting_mood_reference_path: Ảnh tham chiếu mood ánh sáng & bầu khí quyển
+    Render phối cảnh kiến trúc/nội thất trực tiếp qua trình duyệt Chrome / Desktop App
+    (Gemini Web, Gemini Desktop, Google Flow Web/Desktop, ChatGPT Web/Desktop).
+    Tự động đóng gói JSON Prompt chuẩn hóa có mô tả góc camera chi tiết & khóa đồng bộ
+    tuyệt đối hình khối, đường nét, vật liệu, ánh sáng và bối cảnh công trình.
     """
     files_to_upload = []
-    instructions = []
 
     if input_image_path:
         files_to_upload.append(validate_image_file(input_image_path))
-        idx = len(files_to_upload)
-        instructions.append(
-            f"PRIMARY CANVAS & CAMERA BLUEPRINT (Image {idx} — SketchUp 3D Model): "
-            f"Paint photorealistic architectural surfaces directly over the exact 3D SketchUp model in Image {idx}. "
-            f"Match Image {idx}'s exact camera viewpoint, building rotation, visible facade sides, silhouette, "
-            f"floor count, window/door openings, and 3D vanishing lines pixel-for-pixel."
-        )
-
     if style_reference_path:
         files_to_upload.append(validate_image_file(style_reference_path))
-        idx = len(files_to_upload)
-        instructions.append(
-            f"MATERIAL & LIGHTING COLOR SWATCH ONLY (Image {idx}): "
-            f"The camera has moved to the NEW viewpoint shown in Image 1. "
-            f"Sample only the exterior material finishes, stone and plaster colors, metal railing tone, "
-            f"sunlight warmth, sky palette, and neighborhood architectural style from Image {idx}, "
-            f"and project them freshly onto the exact 3D geometry and camera perspective of Image 1."
-        )
-
     if site_context_reference_path:
         files_to_upload.append(validate_image_file(site_context_reference_path))
-        idx = len(files_to_upload)
-        instructions.append(
-            f"Image {idx} is the REAL SITE & URBAN CONTEXT REFERENCE: composite the building naturally "
-            "into this exact site and street context. Strictly comply with urban planning principles, "
-            "road boundary and setback regulations (lộ giới), DO NOT encroach onto the public sidewalk "
-            "(không lấn chiếm vỉa hè), harmonize seamlessly with the existing streetscape, and match "
-            "the realistic scale, floor heights, and massing proportions of the neighboring buildings."
-        )
-
     if lighting_mood_reference_path:
         files_to_upload.append(validate_image_file(lighting_mood_reference_path))
-        idx = len(files_to_upload)
-        instructions.append(
-            f"Image {idx} is the LIGHTING & ATMOSPHERE MOOD REFERENCE: carefully study and replicate "
-            "its lighting style, sun angle, shadow softness, color temperature, sky gradient, "
-            "atmospheric depth, and photographic exposure mood while preserving the geometry of Image 1."
-        )
 
-    arch_directives = build_arch_config_directives(arch_config)
-    instructions.append(
-        f"Generate a photorealistic architectural photograph ({aspect_ratio} aspect ratio, "
-        f"{image_size} quality) with physically accurate PBR materials, natural global illumination, "
-        f"crisp micro-details, and realistic shadows. "
-        f"{arch_directives} "
-        f"Full-bleed edge-to-edge architectural photography with clean unobstructed surfaces and natural sky/ground continuity. "
-        f"Design specification: {prompt}"
-    )
-    full_prompt = " ".join(instructions)
+    if _is_prebuilt_json_prompt(prompt):
+        full_prompt = prompt.strip()
+    else:
+        full_prompt = build_architectural_json_prompt(
+            prompt=prompt,
+            camera_angle=camera_angle,
+            has_input_image=bool(input_image_path),
+            has_style_reference=bool(style_reference_path),
+            has_site_context=bool(site_context_reference_path),
+            has_lighting_mood=bool(lighting_mood_reference_path),
+            aspect_ratio=aspect_ratio,
+            image_size=image_size,
+            arch_config=arch_config,
+            sync_prompt_config=sync_prompt_config,
+            is_key_view=is_key_view,
+            force_preserve_source_camera=force_preserve_source_camera,
+            skill_directives=skill_directives,
+        )
 
     target_norm = target.strip().lower()
     use_desktop = target_norm in {"gemini_app", "gemini-desktop", "desktop"}

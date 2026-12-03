@@ -67,7 +67,7 @@ app = FastAPI(
     description="PhuDong MCP Render — Hệ thống điều phối diễn họa kiến trúc chuyên nghiệp kết nối SketchUp, Gemini Desktop App, Gemini Web, Google Flow và Antigravity.",
 )
 
-EXECUTOR = ThreadPoolExecutor(max_workers=2)
+EXECUTOR = ThreadPoolExecutor(max_workers=1)
 STATUS_CACHE: Dict[str, Any] = {
     "ts": 0.0,
     "gemini_desktop": None,
@@ -153,6 +153,7 @@ def _public_job(rec: Dict[str, Any]) -> dict:
 
 class RenderRequest(BaseModel):
     prompt: str = Field(..., min_length=3)
+    camera_angle: Optional[str] = None
     input_image_path: Optional[str] = None
     style_reference_path: Optional[str] = None
     site_context_reference_path: Optional[str] = None
@@ -559,51 +560,83 @@ def _run_camera_angle_queue(
     results = []
     anchor_style = style_reference_path
 
-    for idx, angle_desc in enumerate(clean_angles, start=1):
-        if progress_cb:
-            progress_cb(f"[Góc {idx}/{total}] Đang render: {angle_desc}...")
-        angle_prompt = (
-            f"Camera angle / viewpoint: {angle_desc}. "
-            f"{prompt.strip()}"
-        )
-        if idx > 1 and sync_from_first and anchor_style:
-            angle_prompt = (
-                f"Camera angle / viewpoint: {angle_desc}. "
-                f"Strictly match the architectural design, facade materials, colors, lighting, "
-                f"sky mood, and surrounding context from the style reference image while shifting "
-                f"the camera perspective to the requested viewpoint. {prompt.strip()}"
-            )
+    failed_angles = []
 
-        res = render_arch_perspective(
-            prompt=angle_prompt,
-            input_image_path=input_image_path,
-            style_reference_path=anchor_style if (idx > 1 and sync_from_first) else style_reference_path,
-            site_context_reference_path=site_context_reference_path,
-            lighting_mood_reference_path=lighting_mood_reference_path,
-            output_filename=f"{safe_prefix}_{idx:02d}.png",
-            aspect_ratio=aspect_ratio,
-            image_size=image_size,
-            target=target,
-            remove_watermark=remove_watermark,
-            timeout_seconds=timeout_seconds,
-            arch_config=arch_config,
+    for idx, angle_desc in enumerate(clean_angles, start=1):
+        effective_style_ref = (
+            anchor_style if (idx > 1 and sync_from_first and anchor_style) else style_reference_path
         )
-        if idx == 1 and sync_from_first and not anchor_style:
-            anchor_style = res.get("output_path")
-        results.append(
-            {
-                "index": idx,
-                "camera_angle": angle_desc,
-                "output_path": res.get("output_path"),
-                "backend": res.get("backend"),
-            }
-        )
+
+        last_err = None
+        res = None
+        for attempt in range(2):
+            if progress_cb:
+                retry_tag = " (thử lại)" if attempt > 0 else ""
+                progress_cb(f"[Góc {idx}/{total}] Đang render{retry_tag}: {angle_desc}...")
+            try:
+                res = render_arch_perspective(
+                    prompt=prompt.strip(),
+                    camera_angle=angle_desc,
+                    input_image_path=input_image_path,
+                    style_reference_path=effective_style_ref,
+                    site_context_reference_path=site_context_reference_path,
+                    lighting_mood_reference_path=lighting_mood_reference_path,
+                    output_filename=f"{safe_prefix}_{idx:02d}.png",
+                    aspect_ratio=aspect_ratio,
+                    image_size=image_size,
+                    target=target,
+                    remove_watermark=remove_watermark,
+                    timeout_seconds=timeout_seconds,
+                    arch_config=arch_config,
+                    is_key_view=(idx == 1),
+                    force_preserve_source_camera=False,
+                )
+                last_err = None
+                break
+            except Exception as exc:
+                last_err = str(exc)
+                if attempt == 0:
+                    time.sleep(3.0)
+
+        if res is not None:
+            if idx == 1 and sync_from_first and not anchor_style:
+                anchor_style = res.get("output_path")
+            results.append(
+                {
+                    "index": idx,
+                    "camera_angle": angle_desc,
+                    "status": "completed",
+                    "output_path": res.get("output_path"),
+                    "backend": res.get("backend"),
+                }
+            )
+        else:
+            failed_angles.append({"index": idx, "camera_angle": angle_desc, "error": last_err})
+            results.append(
+                {
+                    "index": idx,
+                    "camera_angle": angle_desc,
+                    "status": "failed",
+                    "output_path": None,
+                    "error": last_err,
+                }
+            )
+            if progress_cb:
+                progress_cb(f"[Góc {idx}/{total}] Lỗi ({last_err}) — tiếp tục góc kế tiếp...")
+
         if idx < total:
-            time.sleep(1.5)
+            time.sleep(4.0)
+
+    if len(failed_angles) == total:
+        raise RuntimeError(
+            f"Toàn bộ {total} góc trong hàng chờ đều lỗi. Lỗi gần nhất: {failed_angles[-1]['error']}"
+        )
 
     return {
-        "status": "success",
+        "status": "partial_success" if failed_angles else "success",
         "total_views": total,
+        "completed_views": total - len(failed_angles),
+        "failed_views": len(failed_angles),
         "target": target,
         "views": results,
     }
@@ -640,6 +673,7 @@ def api_render(req: RenderRequest) -> dict:
         label=f"Render ({req.target.upper()}, {req.aspect_ratio}, {req.image_size})",
         fn=render_arch_perspective,
         prompt=req.prompt,
+        camera_angle=req.camera_angle,
         input_image_path=req.input_image_path or None,
         style_reference_path=req.style_reference_path or None,
         site_context_reference_path=req.site_context_reference_path or None,
